@@ -150,6 +150,9 @@ func (t *Tools) Run(ctx context.Context, dir, bin string, args ...string) (strin
 		} else {
 			o = lastLines(o, 6)
 		}
+		if quietRepeat(filepath.Base(bin)+" "+strings.Join(args, " "), o) {
+			return
+		}
 		logf("$ %s %s → %s", filepath.Base(bin), strings.Join(args, " "), o)
 	}()
 	code := 0
@@ -163,6 +166,26 @@ func (t *Tools) Run(ctx context.Context, dir, bin string, args ...string) (strin
 		}
 	}
 	return reANSI.ReplaceAllString(string(out), ""), code, err
+}
+
+// Опрос iPhone идёт каждые 5 секунд — в журнал пишем его только когда ответ изменился,
+// иначе за час набегают тысячи одинаковых строк и нужное не найти (особенно в отчёте).
+var (
+	quietMu   sync.Mutex
+	quietLast = map[string]string{}
+)
+
+func quietRepeat(cmd, out string) bool {
+	if !strings.HasPrefix(cmd, "idevice_id") {
+		return false
+	}
+	quietMu.Lock()
+	defer quietMu.Unlock()
+	if prev, ok := quietLast[cmd]; ok && prev == out {
+		return true
+	}
+	quietLast[cmd] = out
+	return false
 }
 
 // Stream запускает утилиту и построчно отдаёт вывод (строки режутся и по \r — для прогресса).
