@@ -1124,7 +1124,7 @@ function tileHTML(key, id, name, extra, file, bundle) {
   return `<div class="tile ${extra || ''}" data-key="${esc(key)}"><div class="ti" style="background:${colorOf(name || id)}"><b>${esc(letterOf(name))}</b>${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ''}<div class="pie" ${extra && extra.includes('pending') ? '' : 'hidden'}><i></i></div></div><span>${esc(name || '')}</span></div>`;
 }
 function renderPhoneScreen(force) {
-  const d = readyDevice(); if (!d || !$('hgrid')) return;
+  const d = readyDevice(); if (!d || !$('hgrid')) { $('pgL').hidden = $('pgR').hidden = true; return; } // нет телефона — стрелки листания тоже убираем
   const now = new Date(); $('sbTime').textContent = now.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
   $('sbBat').textContent = d.free ? fmtSize(d.free) : '';
   const pend = installJobs(), pendKeys = new Set(pend.map(jobKey));
