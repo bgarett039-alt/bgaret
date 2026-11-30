@@ -1672,7 +1672,8 @@ async function pollJobs() {
   if (libChanged) { await loadLib(); renderLibrary(); renderCatalogList(); renderPurchaseList(); renderHome(); if (S.detail) renderDetail(); }
   const active = S.jobs.filter(j => j.status === 'running' || j.status === 'queued').length;
   const visibleHere = S.view === 'home' || (S.view === 'detail' && S.detail && S.jobs.every(j => !(j.status === 'running' || j.status === 'queued') || j.appId === S.detail.id));
-  if (active && !dlOpen && primed && !visibleHere) { dlOpen = true; dlManual = false; }
+  if (!active) dlDismissed = false;
+  if (active && !dlOpen && primed && !visibleHere && !dlDismissed) { dlOpen = true; dlManual = false; }
   if (!active && dlOpen && !dlManual && !dlCloseT) dlCloseT = setTimeout(() => { dlCloseT = null; if (!dlManual) { dlOpen = false; renderQueue(); } }, 5000);
   if (active) { clearTimeout(dlCloseT); dlCloseT = null; }
   renderQueue(); renderDetailJobs(); renderPhoneScreen(); checkPendingFx();
@@ -1699,12 +1700,15 @@ function batchCards() {
   }).join('');
 }
 /* панель загрузок: свёрнута в кнопку, раскрывается по нажатию или сама, когда что-то идёт */
-let dlOpen = false, dlManual = false, dlCloseT = null;
+// dlDismissed: человек закрыл («свернул») панель — пока идёт очередь, сама она больше не раскрывается;
+// когда всё закончилось, следующая загрузка снова раскроет её.
+let dlOpen = false, dlManual = false, dlCloseT = null, dlDismissed = false;
 function toggleDl(force) {
   dlOpen = force === undefined ? !dlOpen : force; dlManual = dlOpen && force === undefined;
+  dlDismissed = !dlOpen;
   clearTimeout(dlCloseT); renderQueue();
 }
-document.addEventListener('mousedown', e => { if (dlOpen && !$('dl').contains(e.target) && !$('dlBtn').contains(e.target)) { dlOpen = false; renderQueue(); } });
+document.addEventListener('mousedown', e => { if (dlOpen && !$('dl').contains(e.target) && !$('dlBtn').contains(e.target)) { dlOpen = false; dlDismissed = true; renderQueue(); } });
 const jobName = j => j.name || j.title.replace(/^(Загрузка|Установка): /, '').replace(/ → .*$/, '');
 function histTitle(j) {
   const nm = jobName(j);
@@ -1792,7 +1796,7 @@ function renderQueue() {
   if (!dlOpen) return;
   const thanks = S.showThanks ? `<div class="job tgc"><div class="t"><b>Получилось!</b><button class="x" onclick="closeThanks()">×</button></div><div class="l">Новые маскировки и инструкции, как их вернуть, выходят в канале «Дима Крохобор».</div><a class="btn sm" style="margin-top:9px;background:#fff;color:#1679AD" href="${esc(S.channel)}" target="_blank" rel="noopener" onclick="closeThanks()">Подписаться</a></div>` : '';
   const groups = groupHistory(hist).slice(0, 40);
-  $('dl').innerHTML = `<div class="dh"><b>Загрузки и установка</b>${hist.length ? '<button class="lnk" onclick="clearHist()">Очистить историю</button>' : ''}<button class="xbtn" style="width:30px;height:30px;font-size:15px" onclick="toggleDl(false)" aria-label="Закрыть">×</button></div>`
+  $('dl').innerHTML = `<div class="dh"><b>Загрузки и установка</b>${hist.length ? '<button class="lnk" onclick="clearHist()">Очистить историю</button>' : ''}<button class="xbtn" style="width:30px;height:30px;font-size:15px" onclick="toggleDl(false)" aria-label="Свернуть" title="Свернуть — загрузки продолжатся, прогресс виден на кнопке">×</button></div>`
     + thanks + batchCards() + active.map(jobCard).join('')
     + (groups.length ? `<div class="hlabel">История</div>` + groups.map(histRow).join('') + '<div class="hint2">Нажми на строку — откроется приложение. Смахни влево, чтобы убрать.</div>'
       : (!active.length ? '<div class="empty" style="padding:24px 8px"><b>Пока пусто</b>Здесь появятся загрузки и установки.</div>' : ''));
@@ -2018,13 +2022,20 @@ addEventListener('pointerup', () => {
   const moved = drag.moved; drag = null; $('desk').classList.remove('dragging');
   if (moved) { justDragged = true; setTimeout(() => justDragged = false, 50); magnet(600); }
 });
-let wheelT;
+// Колесо или тачпад над пустым столом: стол чуть «тянется» за пальцем, но не дальше WHEEL_PULL пикселей
+// (чем дальше, тем туже), и быстро возвращается на место. Раньше он уезжал сколько прокрутишь и возвращался с задержкой.
+const WHEEL_PULL = 70;
+let wheelT, wheelOff = {x:0, y:0};
 $('desk').addEventListener('wheel', e => {
   if (wizMode || e.ctrlKey) return;
   const blk = e.target.closest('.block'); if (blk && !blk.classList.contains('far') && blk.id !== 'b-home') return;
-  e.preventDefault(); cancelAnimationFrame(anim);
-  cam.x -= e.deltaX; cam.y -= e.deltaY; apply();
-  clearTimeout(wheelT); wheelT = setTimeout(() => magnet(600), 220);
+  e.preventDefault(); cancelAnimationFrame(anim); flying = false;
+  const lim = WHEEL_PULL * 3, clampV = v => Math.max(-lim, Math.min(lim, v)), soft = v => WHEEL_PULL * Math.tanh(v / WHEEL_PULL);
+  wheelOff.x = clampV(wheelOff.x - e.deltaX * .6); wheelOff.y = clampV(wheelOff.y - e.deltaY * .6);
+  const base = camFor(S.view);
+  cam = {s: base.s, x: base.x + soft(wheelOff.x), y: base.y + soft(wheelOff.y)}; apply();
+  clearTimeout(wheelT);
+  wheelT = setTimeout(() => { wheelOff = {x:0, y:0}; flyTo(camFor(S.view), 260); }, 90);
 }, {passive:false});
 
 /* ================= подсказки «?» ================= */
