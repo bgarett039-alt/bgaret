@@ -35,8 +35,36 @@ func startupChecks() {
 			return
 		}
 	}
-	msgBox("Дима Крохобор", "Сначала распакуй архив.\n\nНажми на скачанный архив правой кнопкой мыши → «Извлечь всё…» → «Извлечь». Потом открой распакованную папку и запусти «Дима Крохобор.exe» оттуда.\n\nИз архива напрямую программа не работает.")
+	rescueFromZip()
 	os.Exit(1)
+}
+
+// rescueFromZip: человек запустил программу из архива или вытащил один exe на рабочий стол.
+// Ищем скачанный архив и предлагаем распаковать его сами — и запускаем уже правильную копию.
+func rescueFromZip() {
+	home, _ := os.UserHomeDir()
+	dirs := []string{filepath.Join(home, "Downloads"), filepath.Join(home, "Desktop")}
+	if z := findProgramZip(dirs); z != "" {
+		if askYesNo("Дима Крохобор", "Программа не запускается отдельно от своих файлов — один «Дима Крохобор.exe» из архива вытаскивать нельзя.\n\nЯ нашёл скачанный архив:\n"+z+"\n\nРаспаковать его сам и запустить правильную копию?") {
+			exe, err := extractProgramZip(z)
+			if err != nil {
+				msgBox("Дима Крохобор", "Не получилось распаковать: "+err.Error()+"\n\nРаспакуй архив вручную: правой кнопкой → «Извлечь всё…».")
+				return
+			}
+			_ = exec.Command(exe).Start()
+		}
+		return
+	}
+	if askYesNo("Дима Крохобор", "Программа не запускается отдельно от своих файлов — один «Дима Крохобор.exe» из архива вытаскивать нельзя.\n\nСделай так: правой кнопкой по скачанному архиву → «Извлечь всё…» → «Извлечь». Потом открой распакованную папку и запусти «Дима Крохобор.exe» оттуда.\n\nОткрыть папку «Загрузки»?") {
+		_ = exec.Command("explorer", filepath.Join(home, "Downloads")).Start()
+	}
+}
+
+func askYesNo(title, text string) bool {
+	t, _ := syscall.UTF16PtrFromString(title)
+	m, _ := syscall.UTF16PtrFromString(text)
+	r, _, _ := syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x24|0x10000) // Да/Нет, вопрос, поверх
+	return r == 6
 }
 
 func msgBox(title, text string) {
