@@ -608,6 +608,13 @@ func (s *Server) runChecks(ctx context.Context) []Check {
 		c.Info, c.Hint = "Apple не отвечает", "Проверь интернет. Если включён VPN или прокси, попробуй без него."
 	}
 	add(c)
+	c = Check{Group: g, Name: "Сервер входа Apple"}
+	if d, err := reachable(ctx, "https://auth.itunes.apple.com/", 10*time.Second); err == nil {
+		c.OK, c.Info = true, "отвечает за "+d.Round(100*time.Millisecond).String()
+	} else {
+		c.Info, c.Hint = "не отвечает", "Вход в Apple ID не пройдёт. Попробуй другой интернет — например, раздай с телефона — или включи VPN."
+	}
+	add(c)
 	if s.toolErr == "" {
 		s.authMu.RLock()
 		acc := s.tools.AuthInfo(ctx)
@@ -727,4 +734,21 @@ func (s *Server) buildReport(ctx context.Context) (string, string) {
 	path := filepath.Join(logDir, "Отчёт-"+time.Now().Format("2006-01-02_15-04-05")+".txt")
 	_ = os.WriteFile(path, []byte(mask(full)), 0o644)
 	return summary, path
+}
+
+// reachable проверяет, что сервер принимает соединение и отвечает (любой HTTP-код).
+func reachable(ctx context.Context, url string, timeout time.Duration) (time.Duration, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "HEAD", url, nil)
+	if err != nil {
+		return 0, err
+	}
+	start := time.Now()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	resp.Body.Close()
+	return time.Since(start), nil
 }

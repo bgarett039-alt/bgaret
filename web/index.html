@@ -393,6 +393,10 @@ h2{margin:0;font:750 27px/1.15 var(--disp);letter-spacing:-.5px}
 .edge{position:fixed;z-index:8;display:flex;align-items:center;gap:0;height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-weight:700;font-size:13.5px;color:var(--text);opacity:.86;transition:opacity .2s,transform .2s,gap .2s}
 .news{max-height:52vh;overflow:auto;font-size:14.5px;line-height:1.55;color:var(--muted);margin:4px 0 8px}
 .news b,.news h4{color:var(--text)}.news h4{font-size:15px;margin:12px 0 4px}.news p{margin:0 0 8px}.news ul{margin:0 0 10px;padding-left:20px}.news li{margin:3px 0}
+.pw{position:relative}.pw input{padding-right:46px;width:100%}
+.pw .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--muted)}
+.pw .eye:hover{color:var(--text);background:var(--card2)}.pw .eye.on{color:var(--y)}.pw .eye svg{width:19px;height:19px}
+input::-ms-reveal,input::-ms-clear{display:none}
 .seg{display:inline-flex;padding:4px;gap:4px;border-radius:14px;background:var(--card2)}
 .seg button{padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;color:var(--muted);transition:background .15s,color .15s}
 .seg button:hover:not(:disabled){color:var(--text)}
@@ -640,7 +644,9 @@ $('kbd').textContent = KEY;
 async function api(path, opts={}) {
   opts.headers = Object.assign({'X-Token': TOKEN}, opts.headers||{});
   if (opts.json !== undefined) { opts.body = JSON.stringify(opts.json); opts.method = opts.method||'POST'; opts.headers['Content-Type']='application/json'; }
-  const r = await fetch(path, opts);
+  let r;
+  try { r = await fetch(path, opts); }
+  catch (e) { throw new Error('Программа не отвечает — похоже, она закрылась. Запусти «Дима Крохобор» снова.'); }
   let data = {}; try { data = await r.json(); } catch(e) {}
   if (r.status === 401) throw new Error('Программа была перезапущена. Закрой эту вкладку и запусти программу ещё раз.');
   if (!r.ok) throw new Error(data.error || ('Ошибка ' + r.status));
@@ -858,16 +864,22 @@ function loginFormHTML(p) {
   return `<p class="lede">Нужен тот Apple ID, на котором приложения были раньше. Пароль уходит только в Apple, программа его не хранит.</p>
   <form onsubmit="doLogin(event,'${p}')">
     <div id="${p}Cred"><div class="fld"><label>Apple ID</label><input type="email" id="${p}Email" autocomplete="username" placeholder="почта@icloud.com" required></div>
-      <div class="fld"><label>Пароль</label><input type="password" id="${p}Pass" autocomplete="current-password" required></div></div>
+      <div class="fld"><label>Пароль</label><div class="pw"><input type="password" id="${p}Pass" autocomplete="current-password" required><button type="button" class="eye" title="Показать пароль" aria-label="Показать пароль" onclick="togglePw('${p}', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div></div>
     <div class="fld" id="${p}CodeF" hidden><label>Код из уведомления на iPhone</label><input class="code-in" type="text" id="${p}Code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>
     <div id="${p}Msg"></div>
     <div class="acts2">${p === 'm' ? '<button type="button" class="btn ghost" onclick="closeModal(\'loginModal\')">Отмена</button>' : '<button type="button" class="skip" onclick="wizNext()">Войду позже</button>'}<button class="btn" id="${p}Btn">Войти</button></div>
   </form>`;
 }
+function togglePw(p, b) {
+  const i = $(p + 'Pass'), show = i.type === 'password';
+  i.type = show ? 'text' : 'password'; b.classList.toggle('on', show);
+  b.title = show ? 'Скрыть пароль' : 'Показать пароль'; b.setAttribute('aria-label', b.title); i.focus();
+}
 function showLogin() { $('loginBox').innerHTML = loginFormHTML('m'); openModal('loginModal'); setTimeout(() => $('mEmail').focus(), 50); }
 async function doLogin(e, p) {
   e.preventDefault();
-  const btn = $(p + 'Btn'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Вхожу…'; $(p + 'Msg').innerHTML = '';
+  const btn = $(p + 'Btn'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Вхожу…';
+  $(p + 'Msg').innerHTML = $(p + 'CodeF').hidden ? '<div class="note">Связываюсь с Apple — обычно до 15 секунд. Если Apple попросит код, он придёт на iPhone, а поле для него появится здесь.</div>' : '';
   try {
     const r = await api('/api/login', {json:{email:$(p + 'Email').value, password:$(p + 'Pass').value, code:$(p + 'Code').value}});
     if (r.ok) { $(p + 'Pass').value = ''; await loadStatus(); S.purchases = null; loadSavedPurchases(); if (p === 'm') { closeModal('loginModal'); renderAll(); } else wizNext(); toast('Вход выполнен', S.account && S.account.email, {icon:ICON_OK, color:'var(--ok)'}); return; }
@@ -1774,11 +1786,14 @@ const FAQ = () => [
   ['connect', 'Как подключить iPhone к компьютеру?', `<ol><li>Подключи iPhone кабелем, который передаёт данные (лучше оригинальный, без переходников и хабов).</li><li>Разблокируй iPhone и не блокируй экран.</li><li>На iPhone появится «Доверять этому компьютеру?» — нажми «Доверять» и введи код-пароль.</li><li>Телефон на Главной загорится зелёным.</li></ol>`],
   ['trust', 'Не появляется «Доверять этому компьютеру»', `<ol>${S.os === 'windows' ? '<li><b>Проверь драйвер Apple</b> — без него вопрос не появится никогда. Кнопка установки — на Главной и в разделе «Проверка».</li>' : ''}${S.os === 'darwin' ? '<li>Если Mac спрашивает «Разрешить подключение аксессуара?» — нажми «Разрешить».</li>' : ''}<li>Переподключи кабель, попробуй другой USB-порт и другой кабель — многие дешёвые кабели только заряжают.</li><li>Разблокируй iPhone <b>до</b> подключения и держи экран включённым.</li><li>Если когда-то нажал «Не доверять» — сбрось: «Настройки → Основные → Перенос или сброс iPhone → Сброс → Сбросить геонастройки и настройки конфиденциальности». Данные не удалятся.</li><li>Перезагрузи iPhone и компьютер.</li>${S.os === 'windows' ? '<li>В Parallels при подключении iPhone выбери «Подключить к Windows».</li>' : ''}${S.os === 'linux' ? '<li>Проверь, что запущена служба usbmuxd.</li>' : ''}</ol>`],
   ['wifi', 'Как ставить без кабеля, по Wi‑Fi', `${S.os === 'linux' ? '<b>На Linux так не работает</b> — только по кабелю.' : `Один раз подключи iPhone кабелем и включи синхронизацию по Wi‑Fi:<ol>${S.os === 'windows' ? '<li>Открой приложение «Устройства Apple» (или iTunes) и выбери свой iPhone.</li><li>На вкладке «Основные» («Обзор» в iTunes) поставь галочку про синхронизацию с iPhone по Wi‑Fi.</li><li>Нажми «Применить».</li>' : '<li>Открой Finder и выбери свой iPhone в боковой панели.</li><li>На вкладке «Основные» поставь галочку «Показывать этот iPhone, если он подключён к Wi‑Fi».</li><li>Нажми «Применить».</li>'}<li>Отключи кабель. Пока iPhone и компьютер в одной сети Wi‑Fi, программа видит телефон — над ним появятся жёлтые волны.</li></ol><b>Учти:</b> по Wi‑Fi большие приложения ставятся медленнее. Если телефон пропал — разблокируй его, он появится снова.`}`],
+  ['login', 'Не входит в Apple ID: долго крутится или «Apple не ответила»', 'Чаще всего это интернет: у части провайдеров связь с сервером входа Apple идёт плохо. Раздай интернет с телефона или включи VPN и войди снова — после входа VPN можно выключить. В «Проверке» есть строка «Сервер входа Apple»: если там красное, дело точно в сети.'],
+  ['only', 'Можно только скачать, не ставя на iPhone?', 'Да. На карточке приложения нажми «Скачать в библиотеку» — файл .ipa ляжет в «Мою библиотеку IPA», поставить его можно потом в любой момент, даже на другой iPhone.'],
   ['notbought', 'Пишет, что приложение не покупалось', 'Apple отдаёт только то, что когда-то было на твоём Apple ID. Проверь «Мои покупки» — если приложения там нет, войди в другой свой Apple ID, где оно было. Если приложение ещё есть в App Store, сначала поставь его на iPhone из магазина.'],
   ['crash', 'Приложение сразу закрывается после установки', 'Открой App Store на iPhone, войди в тот же Apple ID, с которого скачано приложение, и установи любое бесплатное приложение. После этого запусти проблемное приложение снова.'],
   ['code', 'Не приходит код подтверждения', 'Чаще всего неверный пароль — проверь его, войдя на icloud.com. Код приходит на твои устройства Apple. Если Apple временно заблокировала аккаунт после нескольких попыток — разблокируй его на iforgot.apple.com.'],
   ['friends', 'Можно ли поставить приложение другу?', 'Да. При первом запуске телефон друга попросит пароль от твоего Apple ID — введи его сам. Внутри файла записана почта твоего Apple ID, поэтому давай файлы только тем, кому доверяешь.'],
   ['files', 'Где лежат скачанные файлы?', `В «${FILES_APP()} → Документы → Дима Крохобор → Моя библиотека IPA». Кнопка «Открыть папку» есть в разделе «Библиотека».`],
+  ['virus', 'Windows пишет «файл содержит вирус»', 'Это ложное срабатывание: программа бесплатная и не подписана платным сертификатом, а такие Защитник Windows иногда помечает. Код программы открыт на GitHub. Чтобы вернуть файл: «Безопасность Windows» → «Защита от вирусов и угроз» → «Журнал защиты» → найди «Дима Крохобор» → «Действия» → «Разрешить на устройстве». Потом распакуй архив заново.'],
   ['old', 'Приложение не ставится — нужна iOS новее', 'Открой приложение и нажми «Показать старые версии»: у каждой видно, подойдёт ли она к iOS твоего iPhone. Скачай подходящую.'],
 ];
 function openHelp(open) {
@@ -1850,7 +1865,7 @@ function renderWizard() {
     nav = on ? back + '<span class="grow"></span><button class="btn" onclick="wizNext()">Дальше</button>' : back;
   } else if (w.step === 'iphone') {
     const state = !dev ? 'wait' : !dev.trusted ? 'trust' : 'ok';
-    body = `<h3>Подключи iPhone</h3><p class="lede">Кабелем к компьютеру, разблокируй экран и нажми «Доверять». Телефон на столе загорится зелёным.${S.os === 'darwin' ? ' Если Mac спросит «Разрешить подключение аксессуара?» — нажми «Разрешить».' : S.os === 'windows' && !driverOK() ? ' Сначала нужен драйвер Apple — вернись на шаг назад.' : ''}</p>
+    body = `<h3>Подключи iPhone</h3><p class="lede">Кабелем к компьютеру, разблокируй экран и нажми «Доверять». Телефон на столе загорится зелёным. Первый раз — обязательно кабелем, даже если потом будешь ставить по Wi‑Fi.${S.os === 'darwin' ? ' Если Mac спросит «Разрешить подключение аксессуара?» — нажми «Разрешить».' : S.os === 'windows' && !driverOK() ? ' Сначала нужен драйвер Apple — вернись на шаг назад.' : ''}</p>
       <div class="bigstat ${state === 'ok' ? 'ok' : 'wait'}"><div class="d">${state === 'ok' ? '✓' : '<span class="spin"></span>'}</div><div><b>${state === 'ok' ? esc(dev.name) + ' — подключён' : state === 'trust' ? 'Нажми «Доверять» на экране iPhone' : 'Жду iPhone…'}</b><span>${state === 'ok' ? 'iOS ' + esc(dev.ios) : state === 'trust' ? 'Разблокируй телефон — вопрос появится на экране' : 'Подключи кабелем и разблокируй экран'}</span></div></div>
       <div class="faq">${FAQ().filter(f => f[0] === 'trust').map(([k, q, a]) => `<details><summary>${esc(q)}</summary><div class="a">${a}</div></details>`).join('')}</div>`;
     nav = back + `<span class="grow"></span>${state !== 'ok' ? '<button class="skip" onclick="wizNext()">Подключу потом</button>' : ''}<button class="btn" onclick="wizNext()" ${state === 'ok' ? '' : 'disabled'}>Дальше</button>`;

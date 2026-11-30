@@ -75,7 +75,7 @@ func interactiveLoginSupported() bool {
 // LoginStart начинает вход. Если Apple просит код — возвращает NeedCode и открытую сессию.
 func (t *Tools) LoginStart(email, password string) (*loginSession, LoginResult) {
 	l, res := t.loginStart(email, password, true)
-	if l == nil && !res.OK && regexp.MustCompile(`(?i)unknown|unrecognized|invalid (option|argument)`).MatchString(res.Error) {
+	if l == nil && !res.OK && reUnknownOpt.MatchString(res.Error) {
 		return t.loginStart(email, password, false) // старый ipatool без --debug
 	}
 	return l, res
@@ -128,6 +128,9 @@ func (t *Tools) loginStart(email, password string, debug bool) (*loginSession, L
 	if !l.waitFor(30*time.Second, 0, "password") {
 		l.kill()
 		<-l.done
+		if strings.TrimSpace(l.text()) == "" {
+			return nil, LoginResult{Error: "no response", Hint: noAppleAnswer}
+		}
 		return nil, hide(t.loginOutcome(email, l.text(), false))
 	}
 	_, _ = io.WriteString(in, password+"\n")
@@ -140,9 +143,14 @@ func (t *Tools) loginStart(email, password string, debug bool) (*loginSession, L
 		if ft != "" || badPassMsg.MatchString(cm) {
 			l.kill()
 			<-l.done
-			return nil, LoginResult{Error: "Bad login", Hint: "Неверный пароль Apple ID — Apple его не приняла, поэтому и код не пришёл. Проверь раскладку и Caps Lock или войди с этим паролем на icloud.com."}
+			return nil, LoginResult{Error: "Bad login", Hint: wrongPassword}
 		}
 		return l, LoginResult{NeedCode: true}
+	}
+	if !l.exited() { // Apple так и не ответила за 90 секунд
+		l.kill()
+		<-l.done
+		return nil, LoginResult{Error: "no response", Hint: noAppleAnswer}
 	}
 	<-l.done
 	return nil, hide(t.loginOutcome(email, l.text(), false))
@@ -179,25 +187,14 @@ func (t *Tools) loginOutcome(email, out string, withCode bool) LoginResult {
 		_, _, _ = t.Run(ctx, "", t.Ipatool, "kbsync", "--refresh")
 		return LoginResult{OK: true}
 	}
-	// в выводе --debug служебные данные входа — показываем только строки с ошибкой
-	var errs []string
-	for _, ln := range strings.Split(out, "\n") {
-		ln = strings.TrimSpace(ln)
-		if reErrLine.MatchString(ln) && len(ln) < 300 {
-			errs = append(errs, ln)
-		}
-	}
-	if len(errs) > 3 {
-		errs = errs[len(errs)-3:]
-	}
-	msg := strings.Join(errs, "\n")
+	msg := lastLines(filterErrLines(out), 3)
 	if msg == "" {
-		msg = "Bad login"
+		return LoginResult{Error: "no response", Hint: noAppleAnswer}
 	}
 	return LoginResult{Error: msg}
 }
 
-var reErrLine = regexp.MustCompile(`(?i)^(error|err\b)|bad login|failed|rejected|unknown|unrecognized`)
+var reErrLine = regexp.MustCompile(`(?i)^(error|err\b)|bad login|failed|rejected|unrecognized`)
 
 var (
 	reFailureType = regexp.MustCompile(`failureType(?:</key>\s*<string>|"\s*[:=]\s*"|\s*[:=]\s*)([^<"\n,}]*)`)
@@ -216,3 +213,23 @@ func appleFailure(out string) (string, string) {
 	}
 	return last(reFailureType), last(reCustomerMsg)
 }
+
+// filterErrLines оставляет только строки с ошибкой: в выводе --debug служебные данные входа.
+func filterErrLines(out string) string {
+	var errs []string
+	for _, ln := range strings.Split(out, "\n") {
+		ln = strings.TrimSpace(ln)
+		if reErrLine.MatchString(ln) && len(ln) < 300 {
+			errs = append(errs, ln)
+		}
+	}
+	return strings.Join(errs, "\n")
+}
+
+// неизвестный параметр командной строки — точная фраза ipatool/CLI11, а не любое «unknown» в ответе Apple
+var reUnknownOpt = regexp.MustCompile(`(?i)(unknown|unrecognized|invalid) (option|argument|flag)|following arguments were not expected|run with --help`)
+
+const (
+	wrongPassword = "Неверный пароль Apple ID — Apple его не приняла, поэтому и код не придёт. Проверь раскладку и Caps Lock (нажми на глазик, чтобы увидеть пароль) или войди с этим паролем на icloud.com."
+	noAppleAnswer = "Apple не ответила на вход. Обычно дело в интернете: у части провайдеров связь с сервером входа Apple идёт плохо. Попробуй другой интернет — например, раздай с телефона — или включи VPN и войди снова. После входа VPN можно выключить."
+)
