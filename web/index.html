@@ -1409,12 +1409,18 @@ async function updateAllOld() {
 }
 
 /* ================= Библиотека ================= */
+// «Tropa» в App Store — на самом деле маскировка, под ней настоящее приложение (бренд из каталога)
+function maskOf(id) {
+  if (!id || !S.catalog) return null;
+  for (const b of S.catalog.brands || []) { const a = (b.apps || []).find(x => x.id === id); if (a) return a.store ? {brand: b.brand, store: a.store} : null; }
+  return null;
+}
 function renderLibrary() {
   $('libLede').innerHTML = (S.libDirDefault === false && S.libDir
     ? `Всё скачанное лежит в твоей папке: <b>${esc(S.libDir)}</b> · <a href="#" onclick="resetLibDir();return false">вернуть обычную</a>.`
     : `Всё скачанное лежит у тебя: «${esc(FILES_APP())} → твоя папка пользователя → Дима Крохобор → Моя библиотека IPA».`) + ' Файл .ipa можно перетащить прямо в окно программы.';
   $('libList').innerHTML = S.files.map(f => `<div class="row" onclick="${f.id ? esc(`openApp(${JSON.stringify(f.id)}, ${JSON.stringify(f.name||f.file)}, 'library')`) : ''}">${iconHTML(f.id, f.name || f.file, {file:f.file})}
-      <div class="nm"><b>${esc(f.name || f.file)} <span style="display:inline;color:var(--muted);font-weight:500">${esc(f.version || '')}</span></b><span title="${esc(f.file)}">${f.minOS ? 'нужна iOS ' + esc(f.minOS) + '+ · ' : ''}${fmtSize(f.size)}</span></div>
+      <div class="nm"><b>${esc(f.name || f.file)} <span style="display:inline;color:var(--muted);font-weight:500">${esc(f.version || '')}</span></b><span title="${esc(f.file)}">${maskOf(f.id) ? '<b style="color:var(--text)">Маскировка: ' + esc(maskOf(f.id).brand) + '</b> · ' : ''}${f.minOS ? 'нужна iOS ' + esc(f.minOS) + '+ · ' : ''}${fmtSize(f.size)}</span></div>
       <button class="qb" title="Показать в папке" onclick="event.stopPropagation();reveal(${js(f.file)})">${SVG_FOLDER}</button><button class="qb" title="Удалить" onclick="event.stopPropagation();trashFiles([${js(f.file)}])">${SVG_TRASH}</button>
       <button class="btn sm" onclick="event.stopPropagation();installFile(${js(f.file)}, ${js(f.name || f.file)}, ${js(f.minOS || '')}, ${js(f.id || '')})">Поставить</button></div>`).join('')
     || '<div class="empty"><b>Библиотека пока пустая</b>Найди приложение и нажми «Скачать» — файл появится здесь и останется у тебя навсегда.</div>';
