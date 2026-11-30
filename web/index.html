@@ -421,6 +421,8 @@ input::-ms-reveal,input::-ms-clear{display:none}
 #eU{top:80px;left:calc(50% + 140px);transform:translateX(-50%)}#eU:hover svg{transform:translateY(-3px)}
 #eD{bottom:calc(20px + var(--cut,0px));left:calc(50% + 140px);transform:translateX(-50%)}#eD:hover svg{transform:translateY(3px)}
 body.wizard .edge{display:none}
+/* пока камера едет, размытие под панелями не пересчитываем — оно и давало рывки (особенно на Windows) */
+body.flying .float,body.flying #sres{backdrop-filter:none;-webkit-backdrop-filter:none}
 @media (max-width:980px){#eL{left:20px}#eU,#eD{left:50%}}
 
 /* всплывающие плашки */
@@ -762,27 +764,41 @@ function camFor(k) {
 }
 function apply() { $('world').style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`; }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-// Во время перелёта камера «проваливается» (масштаб на миг уменьшается). Если нажать «Главная» много раз подряд,
-// новый перелёт раньше стартовал уже из провала, провалы копились, и стол уезжал всё дальше.
-// Поэтому перелёт стартует из «чистого» положения (camBase), без провала.
-let camBase = null, flying = false;
+// Камера едет «пружиной» (критическое затухание): если нажать другую кнопку на лету, движение не рвётся —
+// скорость сохраняется, цель просто меняется. Во время перелёта масштаб слегка уменьшается (чем дальше цель, тем сильнее).
+let flying = false, anim2 = null, fly = null;
+const smoothDamp = (cur, tgt, v, st, dt) => {
+  const om = 2 / st, x = om * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), ch = cur - tgt, tmp = (v + om * ch) * dt;
+  return [tgt + (ch + tmp) * e, (v - om * tmp) * e];
+};
+function stopFly() { cancelAnimationFrame(anim); flying = false; fly = null; document.body.classList.remove('flying'); }
 function flyTo(target, ms) {
   cancelAnimationFrame(anim);
-  const startFrom = flying && camBase ? {...camBase} : {...cam};
-  flying = false;
-  if (!motion || !ms) { cam = target; apply(); return; }
-  flying = true;
-  const from = startFrom, t0 = performance.now(), a = safeArea(), cx = a.x + a.w / 2, cy = a.y + a.h / 2;
-  const fw = [(cx - from.x) / from.s, (cy - from.y) / from.s], tw = [(cx - target.x) / target.s, (cy - target.y) / target.s];
-  const dip = Math.min(.25, Math.hypot(tw[0] - fw[0], tw[1] - fw[1]) / 7000);
+  if (!motion || !ms) { stopFly(); cam = target; apply(); return; }
+  const a = safeArea(), cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+  const goal = {s: target.s, wx: (cx - target.x) / target.s, wy: (cy - target.y) / target.s};
+  if (!fly) {
+    // старт «с чистого листа»: берём текущее положение камеры без учёта провала масштаба
+    const s0 = fly ? fly.s : cam.s;
+    fly = {s: s0, wx: (cx - cam.x) / s0, wy: (cy - cam.y) / s0, vs: 0, vwx: 0, vwy: 0, dip: 0, vdip: 0, t: performance.now()};
+  }
+  fly.goal = goal; fly.st = Math.max(.08, ms / 1000 * .2); fly.cx = cx; fly.cy = cy;
+  flying = true; document.body.classList.add('flying');
   const step = now => {
-    const t = Math.min(1, (now - t0) / ms), e = ease(t);
-    const sb = from.s + (target.s - from.s) * e, s = sb * (1 - dip * Math.sin(Math.PI * t));
-    const wx = fw[0] + (tw[0] - fw[0]) * e, wy = fw[1] + (tw[1] - fw[1]) * e;
-    camBase = {s: sb, x: cx - wx * sb, y: cy - wy * sb};
-    cam = {s, x: cx - wx * s, y: cy - wy * s};
+    const f = fly; if (!f) return;
+    const dt = Math.min(.05, Math.max(.001, (now - f.t) / 1000)); f.t = now;
+    let r;
+    r = smoothDamp(f.wx, f.goal.wx, f.vwx, f.st, dt); f.wx = r[0]; f.vwx = r[1];
+    r = smoothDamp(f.wy, f.goal.wy, f.vwy, f.st, dt); f.wy = r[0]; f.vwy = r[1];
+    r = smoothDamp(f.s, f.goal.s, f.vs, f.st, dt); f.s = r[0]; f.vs = r[1];
+    const dist = Math.hypot(f.goal.wx - f.wx, f.goal.wy - f.wy);
+    r = smoothDamp(f.dip, Math.min(.2, dist / 9000), f.vdip, f.st * 1.2, dt); f.dip = r[0]; f.vdip = r[1];
+    const s = f.s * (1 - f.dip);
+    cam = {s, x: f.cx - f.wx * s, y: f.cy - f.wy * s};
     apply();
-    if (t < 1) anim = requestAnimationFrame(step); else { cam = target; flying = false; apply(); }
+    const still = dist < .3 && Math.abs(f.goal.s - f.s) < .0005 && Math.abs(f.vwx) + Math.abs(f.vwy) < 2 && f.dip < .0005;
+    if (still) { const g = f.goal; cam = {s: g.s, x: f.cx - g.wx * g.s, y: f.cy - g.wy * g.s}; apply(); stopFly(); }
+    else anim = requestAnimationFrame(step);
   };
   anim = requestAnimationFrame(step);
 }
@@ -2072,7 +2088,7 @@ $('desk').addEventListener('pointermove', e => { if (!drag) $('desk').classList.
 $('desk').addEventListener('pointerdown', e => {
   if (e.button !== 0 || wizMode) return;
   if (!grabbable(e.target)) return;
-  cancelAnimationFrame(anim);
+  stopFly();
   drag = {x:e.clientX, y:e.clientY, cx:cam.x, cy:cam.y, moved:false, id:e.pointerId};
 });
 addEventListener('pointermove', e => {
@@ -2098,7 +2114,7 @@ let wheelT, wheelOff = {x:0, y:0};
 $('desk').addEventListener('wheel', e => {
   if (wizMode || e.ctrlKey) return;
   const blk = e.target.closest('.block'); if (blk && !blk.classList.contains('far') && blk.id !== 'b-home') return;
-  e.preventDefault(); cancelAnimationFrame(anim); flying = false;
+  e.preventDefault(); stopFly();
   const lim = WHEEL_PULL * 3, clampV = v => Math.max(-lim, Math.min(lim, v)), soft = v => WHEEL_PULL * Math.tanh(v / WHEEL_PULL);
   wheelOff.x = clampV(wheelOff.x - e.deltaX * .6); wheelOff.y = clampV(wheelOff.y - e.deltaY * .6);
   const base = camFor(S.view);
