@@ -737,18 +737,27 @@ function camFor(k) {
 }
 function apply() { $('world').style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`; }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// Во время перелёта камера «проваливается» (масштаб на миг уменьшается). Если нажать «Главная» много раз подряд,
+// новый перелёт раньше стартовал уже из провала, провалы копились, и стол уезжал всё дальше.
+// Поэтому перелёт стартует из «чистого» положения (camBase), без провала.
+let camBase = null, flying = false;
 function flyTo(target, ms) {
   cancelAnimationFrame(anim);
+  const startFrom = flying && camBase ? {...camBase} : {...cam};
+  flying = false;
   if (!motion || !ms) { cam = target; apply(); return; }
-  const from = {...cam}, t0 = performance.now(), a = safeArea(), cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+  flying = true;
+  const from = startFrom, t0 = performance.now(), a = safeArea(), cx = a.x + a.w / 2, cy = a.y + a.h / 2;
   const fw = [(cx - from.x) / from.s, (cy - from.y) / from.s], tw = [(cx - target.x) / target.s, (cy - target.y) / target.s];
   const dip = Math.min(.25, Math.hypot(tw[0] - fw[0], tw[1] - fw[1]) / 7000);
   const step = now => {
     const t = Math.min(1, (now - t0) / ms), e = ease(t);
-    const s = (from.s + (target.s - from.s) * e) * (1 - dip * Math.sin(Math.PI * t));
-    cam = {s, x: cx - (fw[0] + (tw[0] - fw[0]) * e) * s, y: cy - (fw[1] + (tw[1] - fw[1]) * e) * s};
+    const sb = from.s + (target.s - from.s) * e, s = sb * (1 - dip * Math.sin(Math.PI * t));
+    const wx = fw[0] + (tw[0] - fw[0]) * e, wy = fw[1] + (tw[1] - fw[1]) * e;
+    camBase = {s: sb, x: cx - wx * sb, y: cy - wy * sb};
+    cam = {s, x: cx - wx * s, y: cy - wy * s};
     apply();
-    if (t < 1) anim = requestAnimationFrame(step); else { cam = target; apply(); }
+    if (t < 1) anim = requestAnimationFrame(step); else { cam = target; flying = false; apply(); }
   };
   anim = requestAnimationFrame(step);
 }
