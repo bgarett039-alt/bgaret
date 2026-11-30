@@ -32,10 +32,12 @@ func pickFolder(ctx context.Context, start string) (string, error) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
+		// окно-владелец «поверх всех» — иначе выбор папки появляется позади программы и кажется, что ничего не происходит
 		ps := `Add-Type -AssemblyName System.Windows.Forms; [Console]::OutputEncoding=[Text.Encoding]::UTF8; ` +
+			`$o=New-Object System.Windows.Forms.Form; $o.TopMost=$true; $o.ShowInTaskbar=$false; $o.StartPosition='CenterScreen'; $o.Opacity=0; $o.Width=1; $o.Height=1; $o.Show(); $o.Activate(); ` +
 			`$d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Куда складывать файлы .ipa'; $d.ShowNewFolderButton=$true; ` +
-			`if($d.ShowDialog() -eq 'OK'){Write-Output $d.SelectedPath}`
-		cmd = exec.CommandContext(ctx, "powershell", "-NoProfile", "-STA", "-WindowStyle", "Hidden", "-Command", ps)
+			`if($d.ShowDialog($o) -eq 'OK'){Write-Output $d.SelectedPath}; $o.Close()`
+		cmd = exec.CommandContext(ctx, "powershell", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-Command", ps)
 	case "darwin":
 		cmd = exec.CommandContext(ctx, "osascript", "-e", `POSIX path of (choose folder with prompt "Куда складывать файлы .ipa")`)
 	default:

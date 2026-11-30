@@ -32,6 +32,9 @@ var AppVersion = "1.0.0" // задаётся при сборке релиза: -
 //go:embed web
 var webFS embed.FS
 
+//go:embed CHANGELOG.md
+var changelogMD string
+
 type Server struct {
 	pageURL   string // адрес страницы с токеном — для повторного открытия окна
 	base      string
@@ -976,6 +979,7 @@ func openPath(p string) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
+		allowForeground() // иначе Проводник открывается позади окна программы и только мигает на панели задач
 		cmd = exec.Command("explorer", p)
 	case "darwin":
 		cmd = exec.Command("open", p)
@@ -1309,6 +1313,7 @@ func main() {
 			openPath(logDir)
 			writeJSON(w, map[string]bool{"ok": true})
 		},
+		"/api/changelog": func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]string{"text": changelogMD}) },
 		"/api/check-update": func(w http.ResponseWriter, r *http.Request) {
 			ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 			defer cancel()
