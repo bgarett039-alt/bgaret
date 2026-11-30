@@ -160,6 +160,7 @@ func (s *Server) handleLibraryDir(w http.ResponseWriter, r *http.Request) {
 	}
 	var in struct {
 		Action string `json:"action"`
+		Dir    string `json:"dir"`
 		Move   bool   `json:"move"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&in)
@@ -182,7 +183,14 @@ func (s *Server) handleLibraryDir(w http.ResponseWriter, r *http.Request) {
 			resp(map[string]interface{}{"cancelled": true})
 			return
 		}
-		target = p
+		resp(map[string]interface{}{"picked": p}) // только выбор: перенос — отдельным запросом, чтобы окно сразу показало процесс
+		return
+	case "set":
+		if in.Dir == "" {
+			resp(map[string]interface{}{"error": "папка не выбрана"})
+			return
+		}
+		target = in.Dir
 	default:
 		resp(map[string]interface{}{"error": "неизвестное действие"})
 		return

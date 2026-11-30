@@ -840,7 +840,7 @@ function toast(title, sub, opts={}) {
   else { ti.style.background = opts.color || 'var(--card2)'; ti.innerHTML = opts.icon || ''; }
   $('tT').textContent = title; $('tS').textContent = sub || '';
   const t = $('toast'); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
-  clearTimeout(tTimer); tTimer = setTimeout(() => t.classList.remove('show'), 4000);
+  clearTimeout(tTimer); if (!opts.sticky) tTimer = setTimeout(() => t.classList.remove('show'), 4000);
 }
 const ICON_OK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 const ICON_PHONE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#232323" stroke-width="2.2"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/></svg>';
@@ -1866,9 +1866,18 @@ function resetLibDir() { askConfirm('Вернуть обычную папку?',
 let libBusy = false;
 async function applyLibDir(action) {
   if (libBusy) return; libBusy = true;
+  const SPIN = '<span class="spin"></span>';
   try {
-    const r = await api('/api/library-dir', {json:{action, move:true}});
-    if (r.cancelled) return;
+    let dir = '';
+    if (action === 'pick') {
+      toast('Выбери папку', 'Окно выбора открылось поверх программы', {icon: SPIN, sticky: true});
+      const p = await api('/api/library-dir', {json:{action:'pick'}});
+      if (p.cancelled) { $('toast').classList.remove('show'); return; }
+      if (p.error) { toast('Папку не сменил', p.error, {icon:ICON_ERR, color:'var(--err)'}); return; }
+      dir = p.picked;
+    }
+    toast('Переношу файлы…', 'Не закрывай программу — это займёт немного времени', {icon: SPIN, sticky: true});
+    const r = await api('/api/library-dir', {json:{action: action === 'reset' ? 'reset' : 'set', dir, move:true}});
     if (r.error) { toast('Папку не сменил', r.error, {icon:ICON_ERR, color:'var(--err)'}); return; }
     await loadLib(); renderAll();
     toast('Папка библиотеки сменилась', r.moved ? `Перенёс файлов: ${r.moved}` : 'Новые файлы будут появляться здесь', {color:'var(--ok)'});
@@ -1886,6 +1895,7 @@ function trashFiles(files, all) {
   const title = all ? `Очистить библиотеку?` : list.length === 1 ? `Удалить «${list[0].name || list[0].file}»?` : `Удалить ${list.length} ${plural(list.length,'файл','файла','файлов')}?`;
   askConfirm(title, `${all ? `${list.length} ${plural(list.length,'файл','файла','файлов')}, ` : ''}освободится ${fmtSize(size)}. Файлы уйдут в ${TRASH_NAME()} — их можно будет вернуть оттуда, пока Корзина не очищена.`, all ? 'Очистить' : 'Удалить', async () => {
     try {
+      toast('Удаляю…', 'Переношу в ' + TRASH_NAME(), {icon:'<span class="spin"></span>', sticky:true});
       const r = await api('/api/trash', {json:{Files:files}});
       if (r.moved) toast(r.moved === 1 ? 'Файл в Корзине' : `${r.moved} ${plural(r.moved,'файл','файла','файлов')} в Корзине`, 'Освободилось ' + fmtSize(size), {icon:SVG_TRASH.replace('currentColor','#fff'), color:'var(--card2)'});
       if (r.error) toast('Не всё получилось удалить', r.error, {icon:ICON_ERR, color:'var(--err)'});
