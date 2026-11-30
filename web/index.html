@@ -1198,15 +1198,16 @@ function renderCatalogList() {
     if (!S.cat && !f && b.category !== g) { g = b.category; html += `<div class="ghead">${esc(g)}</div>`; }
     const first = b.apps[0], n = b.apps.length;
     html += `<div class="app" onclick="openBrand(${i})"><div class="top">${iconHTML(first.id, b.brand, {dot:true, isNew:b.apps.some(isNew)})}<div><b>${esc(b.brand)}</b><small>${n > 1 ? `${n} ${plural(n,'версия','версии','версий')}` : first.store ? 'В App Store: «' + esc(first.store) + '»' : 'Оригинальное приложение'}</small></div></div>
-      <div class="bot">${n > 1 ? `<button class="btn ghost" onclick="event.stopPropagation();openBrand(${i})">Выбрать версию</button>` : actionBtn(first.id, first.name)}</div></div>`;
+      <div class="bot">${n > 1 ? `<button class="btn ghost" onclick="event.stopPropagation();openBrand(${i})">Выбрать версию</button>` : actionBtn(first.id, first.name, false, `openBrand(${i})`)}</div></div>`;
   });
   if (list.length > shown.length) html += `<div class="ghead">И ещё ${list.length - shown.length}. Уточни фильтр или выбери категорию.</div>`;
   $('catGrid').innerHTML = html || '<div class="empty" style="grid-column:1/-1"><b>Ничего не нашлось</b>Попробуй поиск сверху — он понимает опечатки и раскладку.</div>';
   fillInfo(shown.map(x => x.b.apps[0].id));
 }
-function actionBtn(id, name, sm) {
+// «Скачать» не качает сразу, а открывает карточку приложения: там выбор — скачать и поставить на iPhone или только в библиотеку
+function actionBtn(id, name, sm, open) {
   return S.lib[id] ? `<button class="btn ghost ${sm ? 'sm' : ''}" onclick="event.stopPropagation();quickInstall(${js(id)})">Поставить</button>`
-    : `<button class="btn ${sm ? 'sm' : ''}" onclick="event.stopPropagation();download(${js(id)}, ${js(name)})">Скачать</button>`;
+    : `<button class="btn ${sm ? 'sm' : ''}" onclick="event.stopPropagation();${open || `openApp(${js(id)}, ${js(name)}, S.view)`}">Скачать</button>`;
 }
 function openFresh() {
   $('freshList').innerHTML = S.fresh.map(e => `<div class="row" style="cursor:default">${iconHTML(e.id, e.brand)}<div class="nm"><b>${esc(e.brand)}</b><span>${e.store ? 'В App Store: «' + esc(e.store) + '»' : 'Оригинальное приложение'}${e.added ? ' · добавлено ' + esc(e.added.split('-').reverse().join('.')) : ''}</span></div><a class="btn sm" href="https://apps.apple.com/ru/app/id${esc(e.id)}" target="_blank" rel="noopener">Открыть в App Store</a></div>`).join('');
@@ -1223,7 +1224,7 @@ document.addEventListener('mousedown', e => { if (!$('top').contains(e.target)) 
 function renderSearchRes() {
   const r = S.searchRes || [], box = $('sres');
   const special = a => { const inf = S.info[a.id]; return !!a.storeAs || (inf && inf.known && !inf.inStore) || ((a.source === 'catalog' || a.source === 'list' || a.source === 'custom') && !(inf && inf.known && inf.inStore)); };
-  const row = a => `<div class="row" onclick="$('sres').hidden=true;openApp(${js(a.id)}, ${js(a.name)}, 'search')">${iconHTML(a.id, a.brand || a.name, {dot:true})}<div class="nm"><b>${esc(a.brand || a.name)}</b><span>${a.storeAs ? 'В App Store: «' + esc(a.storeAs) + '»' : a.category ? esc(a.category) : 'App Store'}</span></div>${actionBtn(a.id, a.name, true)}</div>`;
+  const row = a => `<div class="row" onclick="$('sres').hidden=true;openApp(${js(a.id)}, ${js(a.name)}, 'search')">${iconHTML(a.id, a.brand || a.name, {dot:true})}<div class="nm"><b>${esc(a.brand || a.name)}</b><span>${a.storeAs ? 'В App Store: «' + esc(a.storeAs) + '»' : a.category ? esc(a.category) : 'App Store'}</span></div>${actionBtn(a.id, a.name, true, `$('sres').hidden=true;openApp(${js(a.id)}, ${js(a.name)}, 'search')`)}</div>`;
   // все версии одного приложения из каталога (оригинал и маскировки) — одной строкой
   const brandOf = {}; (S.catalog ? S.catalog.brands : []).forEach((b, i) => b.apps.forEach(x => brandOf[x.id] = i));
   const items = [], byBrand = {};
