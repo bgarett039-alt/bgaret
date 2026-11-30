@@ -164,7 +164,13 @@ for fname, body in [("Собрать DMG.command", dmg_script), ("Провери
 # ---------- иконка и сведения для .exe ----------
 def make_syso():
     import shutil as sh
-    if not (sh.which("llvm-rc") and sh.which("llvm-cvtres")):
+    import glob
+    def find(n):
+        if sh.which(n): return sh.which(n)
+        c = sorted(glob.glob("/usr/lib/llvm-*/bin/" + n) + glob.glob("/usr/bin/" + n + "-*"))
+        return c[-1] if c else None
+    RC, CVT = find("llvm-rc"), find("llvm-cvtres")
+    if not (RC and CVT):
         print("llvm-rc не найден — .exe будет без иконки"); return None
     tmpd = os.path.join(OUT, ".rc"); os.makedirs(tmpd, exist_ok=True)
     shutil.copy(os.path.join(PKG, "icon.ico"), tmpd)
@@ -194,9 +200,9 @@ BEGIN
 END
 """
     open(os.path.join(tmpd, "app.rc"), "w", encoding="utf-8").write(rc)
-    subprocess.check_call(["llvm-rc", "/C", "65001", "/FO", "app.res", "app.rc"], cwd=tmpd)
+    subprocess.check_call([RC, "/C", "65001", "/FO", "app.res", "app.rc"], cwd=tmpd)
     dst = os.path.join(ROOT, "rsrc_windows_amd64.syso")
-    subprocess.check_call(["llvm-cvtres", "/MACHINE:X64", "/OUT:" + dst, os.path.join(tmpd, "app.res")])
+    subprocess.check_call([CVT, "/MACHINE:X64", "/OUT:" + dst, os.path.join(tmpd, "app.res")])
     shutil.rmtree(tmpd)
     return dst
 

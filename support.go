@@ -179,7 +179,8 @@ type Settings struct {
 	WizardDone  bool     `json:"wizardDone"`
 	WizardVer   int      `json:"wizardVer"` // версия мастера, которую человек прошёл (2 — «стол»)
 	SeenInit    bool     `json:"seenInit"`
-	SeenIDs     []string `json:"seenIds,omitempty"` // приложения каталога, которые человек уже видел
+	LibraryDir  string   `json:"libraryDir,omitempty"` // своя папка для библиотеки IPA ("" — обычная)
+	SeenIDs     []string `json:"seenIds,omitempty"`    // приложения каталога, которые человек уже видел
 }
 
 type settingsStore struct {
@@ -597,7 +598,7 @@ func (s *Server) runChecks(ctx context.Context) []Check {
 	s.catalog.mu.RUnlock()
 	add(Check{Group: g, Name: "Каталог российских приложений", OK: nCat > 0, Info: fmt.Sprintf("%d приложений", nCat), Hint: ifs(nCat == 0, "Нажми «Обновить списки». Если не помогло — скачай программу заново.")})
 	add(Check{Group: g, Name: "Подборка IPA_Downloader", OK: nList > 0, Info: fmt.Sprintf("%d приложений", nList), Hint: ifs(nList == 0, "Нажми «Обновить списки».")})
-	add(Check{Group: g, Name: "Моя библиотека IPA", OK: writable(s.apps), Info: mask(s.apps), Hint: ifs(!writable(s.apps), "Нет прав на запись в папку. Проверь, что «Документы» не только для чтения и не заблокированы антивирусом.")})
+	add(Check{Group: g, Name: "Моя библиотека IPA", OK: writable(s.appsDir()), Info: mask(s.appsDir()), Hint: ifs(!writable(s.appsDir()), "Нет прав на запись в папку. Проверь, что «Документы» не только для чтения и не заблокированы антивирусом.")})
 	add(Check{Group: g, Name: "Журнал", OK: writable(logDir), Info: mask(logDir)})
 
 	// --- Сеть и аккаунт ---
@@ -662,7 +663,7 @@ func (s *Server) systemInfo() []string {
 		"ipatool: " + ipv,
 		"Система: " + osName() + osVersion(),
 		"Программа: " + mask(s.base),
-		"Библиотека: " + mask(s.apps),
+		"Библиотека: " + mask(s.appsDir()),
 		"Журнал: " + mask(logDir),
 	}
 }

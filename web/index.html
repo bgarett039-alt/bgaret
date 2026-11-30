@@ -563,7 +563,7 @@ body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizar
   </div></section>
 
   <section class="block" id="b-library"><div class="panel">
-    <div class="head"><div class="grow"><h2>Библиотека</h2><p class="lede" id="libLede"></p></div><button class="btn sm" onclick="$('ipaPick').click()">Добавить свой IPA…</button><button class="btn ghost sm" onclick="openFolder('apps')">Открыть папку</button><button class="btn ghost sm" id="clearLibBtn" onclick="clearLibrary()">Очистить</button><input type="file" id="listPick" accept=".txt,text/plain" hidden onchange="checkListFile(this.files[0]);this.value=''"><input type="file" id="ipaPick" accept=".ipa" multiple hidden onchange="importFiles([...this.files]);this.value=''"></div>
+    <div class="head"><div class="grow"><h2>Библиотека</h2><p class="lede" id="libLede"></p></div><button class="btn sm" onclick="$('ipaPick').click()">Добавить свой IPA…</button><button class="btn ghost sm" onclick="openFolder('apps')">Открыть папку</button><button class="btn ghost sm" onclick="chooseLibDir()">Сменить папку…</button><button class="btn ghost sm" id="clearLibBtn" onclick="clearLibrary()">Очистить</button><input type="file" id="listPick" accept=".txt,text/plain" hidden onchange="checkListFile(this.files[0]);this.value=''"><input type="file" id="ipaPick" accept=".ipa" multiple hidden onchange="importFiles([...this.files]);this.value=''"></div>
     <div class="note blue"><b>Можно поставить друзьям.</b> При первом запуске их телефон попросит пароль от твоего Apple ID — введи его сам и никому не передавай. Внутри каждого файла записана почта твоего Apple ID: давай файлы только тем, кому доверяешь, и не выкладывай их в открытый доступ.</div>
     <div class="scroll" id="libList"></div>
   </div></section>
@@ -810,7 +810,7 @@ async function fillInfo(ids, onProgress) {
 }
 async function loadLib() {
   try { S.lib = (await api('/api/library-ids')).ids || {}; } catch (e) {}
-  try { S.files = (await api('/api/files')).files || []; } catch (e) {}
+  try { const r = await api('/api/files'); S.files = r.files || []; S.libDir = r.dir || ''; S.libDirDefault = r.default !== false; } catch (e) {}
 }
 
 /* ================= плашки ================= */
@@ -1383,7 +1383,9 @@ async function updateAllOld() {
 
 /* ================= Библиотека ================= */
 function renderLibrary() {
-  $('libLede').textContent = `Всё скачанное лежит у тебя: «${FILES_APP()} → Документы → Дима Крохобор → Моя библиотека IPA». Файл .ipa можно перетащить прямо в окно программы.`;
+  $('libLede').innerHTML = (S.libDirDefault === false && S.libDir
+    ? `Всё скачанное лежит в твоей папке: <b>${esc(S.libDir)}</b> · <a href="#" onclick="resetLibDir();return false">вернуть обычную</a>.`
+    : `Всё скачанное лежит у тебя: «${esc(FILES_APP())} → Документы → Дима Крохобор → Моя библиотека IPA».`) + ' Файл .ipa можно перетащить прямо в окно программы.';
   $('libList').innerHTML = S.files.map(f => `<div class="row" onclick="${f.id ? esc(`openApp(${JSON.stringify(f.id)}, ${JSON.stringify(f.name||f.file)}, 'library')`) : ''}">${iconHTML(f.id, f.name || f.file, {file:f.file})}
       <div class="nm"><b>${esc(f.name || f.file)} <span style="display:inline;color:var(--muted);font-weight:500">${esc(f.version || '')}</span></b><span title="${esc(f.file)}">${f.minOS ? 'нужна iOS ' + esc(f.minOS) + '+ · ' : ''}${fmtSize(f.size)}</span></div>
       <button class="qb" title="Показать в папке" onclick="event.stopPropagation();reveal(${js(f.file)})">${SVG_FOLDER}</button><button class="qb" title="Удалить" onclick="event.stopPropagation();trashFiles([${js(f.file)}])">${SVG_TRASH}</button>
@@ -1829,6 +1831,20 @@ async function importFiles(all) {
   }
   await loadLib(); renderLibrary(); showView('library');
 }
+function chooseLibDir() {
+  const n = S.files.length;
+  askConfirm('Куда складывать файлы .ipa?', n ? `Выберешь папку (например, на другом диске) — и ${n} ${plural(n,'файл','файла','файлов')} из библиотеки переедут туда.` : 'Выберешь папку (например, на другом диске) — новые файлы будут появляться там.', 'Выбрать папку…', () => applyLibDir('pick'));
+}
+function resetLibDir() { askConfirm('Вернуть обычную папку?', 'Файлы переедут обратно в «Документы → Дима Крохобор → Моя библиотека IPA».', 'Вернуть', () => applyLibDir('reset')); }
+async function applyLibDir(action) {
+  try {
+    const r = await api('/api/library-dir', {json:{action, move:true}});
+    if (r.cancelled) return;
+    if (r.error) { toast('Папку не сменил', r.error, {icon:ICON_ERR, color:'var(--err)'}); return; }
+    await loadLib(); renderAll();
+    toast('Папка библиотеки сменилась', r.moved ? `Перенёс файлов: ${r.moved}` : 'Новые файлы будут появляться здесь', {color:'var(--ok)'});
+  } catch (e) { toast('Папку не сменил', e.message, {icon:ICON_ERR, color:'var(--err)'}); }
+}
 function askConfirm(title, sub, okLabel, fn) {
   $('askT').textContent = title; $('askS').textContent = sub; $('askOk').textContent = okLabel;
   $('askOk').onclick = () => { closeModal('askModal'); fn(); };
@@ -1860,7 +1876,7 @@ const FAQ = () => [
   ['crash', 'Приложение сразу закрывается после установки', 'Открой App Store на iPhone, войди в тот же Apple ID, с которого скачано приложение, и установи любое бесплатное приложение. После этого запусти проблемное приложение снова.'],
   ['code', 'Не приходит код подтверждения', 'Чаще всего неверный пароль — проверь его, войдя на icloud.com. Код приходит на твои устройства Apple. Если Apple временно заблокировала аккаунт после нескольких попыток — разблокируй его на iforgot.apple.com.'],
   ['friends', 'Можно ли поставить приложение другу?', 'Да. При первом запуске телефон друга попросит пароль от твоего Apple ID — введи его сам. Внутри файла записана почта твоего Apple ID, поэтому давай файлы только тем, кому доверяешь.'],
-  ['files', 'Где лежат скачанные файлы?', `В «${FILES_APP()} → Документы → Дима Крохобор → Моя библиотека IPA». Кнопка «Открыть папку» есть в разделе «Библиотека».`],
+  ['files', 'Где лежат скачанные файлы?', `В «${FILES_APP()} → Документы → Дима Крохобор → Моя библиотека IPA». Кнопка «Открыть папку» есть в разделе «Библиотека», а «Сменить папку…» там же — если на диске C мало места.`],
   ['virus', 'Windows пишет «файл содержит вирус»', 'Это ложное срабатывание: программа бесплатная и не подписана платным сертификатом, а такие Защитник Windows иногда помечает. Код программы открыт на GitHub. Чтобы вернуть файл: «Безопасность Windows» → «Защита от вирусов и угроз» → «Журнал защиты» → найди «Дима Крохобор» → «Действия» → «Разрешить на устройстве». Потом распакуй архив заново.'],
   ['old', 'Приложение не ставится — нужна iOS новее', 'Открой приложение и нажми «Показать старые версии»: у каждой видно, подойдёт ли она к iOS твоего iPhone. Скачай подходящую.'],
 ];

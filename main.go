@@ -54,6 +54,7 @@ type Server struct {
 	cfgDir   string        // настройки и кэш
 	catalog  *Catalog
 	settings *settingsStore
+	appsMu   sync.RWMutex
 }
 
 // ---------- фоновые задачи (загрузка, установка) ----------
@@ -227,7 +228,7 @@ func (s *Server) needTools(w http.ResponseWriter) bool {
 
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	res := map[string]interface{}{
-		"version": AppVersion, "os": runtime.GOOS, "appsDir": s.apps, "toolError": s.toolErr,
+		"version": AppVersion, "os": runtime.GOOS, "appsDir": s.appsDir(), "toolError": s.toolErr,
 		"settings": s.settings.Get(), "channel": ChannelURL, "chat": ChatURL,
 	}
 	// macOS запускает программу из «Загрузок» во временной папке (App Translocation) — тогда не работает обновление
@@ -531,7 +532,7 @@ func (s *Server) handleImport(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "это не файл .ipa")
 		return
 	}
-	tmp, err := os.CreateTemp(s.apps, ".import-*.ipa")
+	tmp, err := os.CreateTemp(s.appsDir(), ".import-*.ipa")
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
@@ -548,7 +549,7 @@ func (s *Server) handleImport(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	dst := filepath.Join(s.apps, reBadFileChars.ReplaceAllString(name, "_"))
+	dst := filepath.Join(s.appsDir(), reBadFileChars.ReplaceAllString(name, "_"))
 	if _, err := os.Stat(dst); err == nil {
 		dst = strings.TrimSuffix(dst, ".ipa") + "_" + time.Now().Format("150405") + ".ipa"
 	}
@@ -761,7 +762,7 @@ func (s *Server) enqueue(req DLReq) *Job {
 		if !acc.LoggedIn {
 			return "", fmt.Errorf("сначала войди в Apple ID")
 		}
-		tmp, err := os.MkdirTemp(s.apps, ".download-")
+		tmp, err := os.MkdirTemp(s.appsDir(), ".download-")
 		if err != nil {
 			return "", err
 		}
@@ -806,7 +807,7 @@ func (s *Server) enqueue(req DLReq) *Job {
 		for _, f := range matches {
 			meta, _ := ReadIPAMeta(f)
 			name := firstNonEmpty(req.Name, s.nameFromLists(req.ID), meta.Name)
-			dst := filepath.Join(s.apps, FinalName(name, meta, acc.Email))
+			dst := filepath.Join(s.appsDir(), FinalName(name, meta, acc.Email))
 			_ = os.Remove(dst)
 			if err := os.Rename(f, dst); err != nil {
 				return "", err
@@ -849,7 +850,7 @@ func (s *Server) safeIPA(name string) (string, bool) {
 	if name == "" || strings.ContainsAny(name, `/\`) || !strings.HasSuffix(strings.ToLower(name), ".ipa") {
 		return "", false
 	}
-	p := filepath.Join(s.apps, name)
+	p := filepath.Join(s.appsDir(), name)
 	if _, err := os.Stat(p); err != nil {
 		return "", false
 	}
@@ -857,7 +858,7 @@ func (s *Server) safeIPA(name string) (string, bool) {
 }
 
 func (s *Server) handleFiles(w http.ResponseWriter, r *http.Request) {
-	entries, _ := os.ReadDir(s.apps)
+	entries, _ := os.ReadDir(s.appsDir())
 	type fileOut struct {
 		IPAMeta
 		ID  string `json:"id,omitempty"`
@@ -869,7 +870,7 @@ func (s *Server) handleFiles(w http.ResponseWriter, r *http.Request) {
 		if e.IsDir() || !strings.HasSuffix(strings.ToLower(e.Name()), ".ipa") {
 			continue
 		}
-		m, err := ReadIPAMeta(filepath.Join(s.apps, e.Name()))
+		m, err := ReadIPAMeta(filepath.Join(s.appsDir(), e.Name()))
 		if err != nil {
 			m.Name = strings.TrimSuffix(e.Name(), ".ipa")
 		}
@@ -880,7 +881,7 @@ func (s *Server) handleFiles(w http.ResponseWriter, r *http.Request) {
 		files = append(files, fileOut{IPAMeta: m, ID: byFile[e.Name()], Mod: mod})
 	}
 	sort.Slice(files, func(i, j int) bool { return strings.ToLower(files[i].File) < strings.ToLower(files[j].File) })
-	writeJSON(w, map[string]interface{}{"files": files, "dir": s.apps})
+	writeJSON(w, map[string]interface{}{"files": files, "dir": s.appsDir(), "default": s.appsDir() == s.defaultAppsDir()})
 }
 
 func (s *Server) handleDevices(w http.ResponseWriter, r *http.Request) {
@@ -960,7 +961,7 @@ func versionLess(a, b string) bool {
 }
 
 func (s *Server) handleOpenFolder(w http.ResponseWriter, r *http.Request) {
-	dir := s.apps
+	dir := s.appsDir()
 	switch r.URL.Query().Get("which") {
 	case "logs":
 		dir = logDir
@@ -1125,6 +1126,13 @@ func main() {
 	initLog(filepath.Join(s.dataDir, "Журнал"))
 	logf("запуск %s, %s, папка программы %s", AppVersion, osName(), s.base)
 	s.settings = loadSettings(filepath.Join(s.cfgDir, "settings.json"))
+	if d := s.settings.Get().LibraryDir; d != "" {
+		if writable(d) {
+			s.apps = d
+		} else {
+			logf("своя папка библиотеки недоступна (%s) — беру обычную", mask(d))
+		}
+	}
 	s.lib = loadLibIndex(s.apps, s.cfgDir)
 	iconDir = filepath.Join(s.cfgDir, "icons")
 	loadInfoCache(filepath.Join(s.cfgDir, "appinfo.json"))
@@ -1205,6 +1213,7 @@ func main() {
 		"/api/devices":     s.handleDevices,
 		"/api/install":     s.handleInstall,
 		"/api/open-folder": s.handleOpenFolder,
+		"/api/library-dir": s.handleLibraryDir,
 		"/api/icons": func(w http.ResponseWriter, r *http.Request) {
 			var ids []string
 			for _, id := range strings.Split(r.URL.Query().Get("ids"), ",") {
