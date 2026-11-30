@@ -835,11 +835,11 @@ async function loadStatus() {
     if (s.toolError) S.toolError = s.toolError;
     S.translocated = !!s.translocated;
     S.account = s.account || null;
-    const on = !!(S.account && S.account.loggedIn), who = on ? (S.account.name || S.account.email) : '';
+    const on = !!(S.account && S.account.loggedIn), who = on ? (S.account.name || hideMail(S.account.email)) : '';
     $('session').classList.toggle('on', on);
     $('accAv').textContent = on ? (who.trim()[0] || '✓').toUpperCase() : '?';
     $('accName').textContent = on ? who : 'Войти в Apple ID';
-    $('accMail').textContent = on ? S.account.email : 'нужен, чтобы скачивать';
+    $('accMail').textContent = on ? hideMail(S.account.email) : 'нужен, чтобы скачивать';
     if (s.update && s.update.version) S.update = s.update;
     renderBanners();
   } catch (e) { $('accName').textContent = 'Нет связи с программой'; }
@@ -855,7 +855,7 @@ function renderBanners() {
   if (changed && pos.home && !wizMode) { layout(); flyTo(camFor(S.view), 500); renderEdges(); }
 }
 function openAccount() {
-  if (S.account && S.account.loggedIn) { $('accTitle').textContent = S.account.name || 'Аккаунт'; $('accInfo').textContent = S.account.email + (S.account.storefront ? ', регион ' + S.account.storefront : ''); openModal('accModal'); }
+  if (S.account && S.account.loggedIn) { $('accTitle').textContent = S.account.name || 'Аккаунт'; $('accInfo').textContent = hideMail(S.account.email) + (S.account.storefront ? ', регион ' + S.account.storefront : ''); openModal('accModal'); }
   else showLogin();
 }
 
@@ -870,6 +870,11 @@ function loginFormHTML(p) {
     <div class="acts2">${p === 'm' ? '<button type="button" class="btn ghost" onclick="closeModal(\'loginModal\')">Отмена</button>' : '<button type="button" class="skip" onclick="wizNext()">Войду позже</button>'}<button class="btn" id="${p}Btn">Войти</button></div>
   </form>`;
 }
+// почта Apple ID на экране всегда скрыта звёздочками — можно спокойно делать скриншоты и записывать видео
+function hideMail(e) {
+  e = String(e || ''); const at = e.indexOf('@');
+  return at > 0 ? e[0] + '***' + e.slice(at) : (e ? e[0] + '***' : '');
+}
 function togglePw(p, b) {
   const i = $(p + 'Pass'), show = i.type === 'password';
   i.type = show ? 'text' : 'password'; b.classList.toggle('on', show);
@@ -882,7 +887,7 @@ async function doLogin(e, p) {
   $(p + 'Msg').innerHTML = $(p + 'CodeF').hidden ? '<div class="note">Связываюсь с Apple — обычно до 15 секунд. Если Apple попросит код, он придёт на iPhone, а поле для него появится здесь.</div>' : '';
   try {
     const r = await api('/api/login', {json:{email:$(p + 'Email').value, password:$(p + 'Pass').value, code:$(p + 'Code').value}});
-    if (r.ok) { $(p + 'Pass').value = ''; await loadStatus(); S.purchases = null; loadSavedPurchases(); if (p === 'm') { closeModal('loginModal'); renderAll(); } else wizNext(); toast('Вход выполнен', S.account && S.account.email, {icon:ICON_OK, color:'var(--ok)'}); return; }
+    if (r.ok) { $(p + 'Pass').value = ''; await loadStatus(); S.purchases = null; loadSavedPurchases(); if (p === 'm') { closeModal('loginModal'); renderAll(); } else wizNext(); toast('Вход выполнен', S.account && hideMail(S.account.email), {icon:ICON_OK, color:'var(--ok)'}); return; }
     if (r.needCode) { $(p + 'Cred').hidden = true; $(p + 'CodeF').hidden = false; $(p + 'Code').focus(); $(p + 'Msg').innerHTML = '<div class="note">Apple просит код с твоих устройств — введи его, чтобы закончить вход.<br><span style="opacity:.8">Код не пришёл за минуту? Скорее всего, пароль неверный: Apple просит код даже при ошибке в пароле. <a class="lnk" href="#" onclick="event.preventDefault();loginBack(\'' + p + '\')">Проверить пароль</a></span></div>'; btn.textContent = 'Подтвердить'; btn.disabled = false; return; }
     $(p + 'Msg').innerHTML = '<div class="note err">' + esc(r.hint || r.error) + '</div>';
     // не вышло на шаге с кодом — начинаем вход заново: старый код уже не действует
@@ -1861,7 +1866,7 @@ function renderWizard() {
     nav = back + '<span class="grow"></span><button class="btn" onclick="wizNext()">Дальше</button>';
   } else if (w.step === 'login') {
     const on = S.account && S.account.loggedIn;
-    body = `<h3>Вход в Apple ID</h3>` + (on ? `<div class="bigstat ok"><div class="d">✓</div><div><b>${esc(S.account.name || S.account.email)}</b><span>${esc(S.account.email)} — вход выполнен</span></div></div>` : loginFormHTML('w'));
+    body = `<h3>Вход в Apple ID</h3>` + (on ? `<div class="bigstat ok"><div class="d">✓</div><div><b>${esc(S.account.name || hideMail(S.account.email))}</b><span>${esc(S.account.email)} — вход выполнен</span></div></div>` : loginFormHTML('w'));
     nav = on ? back + '<span class="grow"></span><button class="btn" onclick="wizNext()">Дальше</button>' : back;
   } else if (w.step === 'iphone') {
     const state = !dev ? 'wait' : !dev.trusted ? 'trust' : 'ok';
@@ -1870,7 +1875,7 @@ function renderWizard() {
       <div class="faq">${FAQ().filter(f => f[0] === 'trust').map(([k, q, a]) => `<details><summary>${esc(q)}</summary><div class="a">${a}</div></details>`).join('')}</div>`;
     nav = back + `<span class="grow"></span>${state !== 'ok' ? '<button class="skip" onclick="wizNext()">Подключу потом</button>' : ''}<button class="btn" onclick="wizNext()" ${state === 'ok' ? '' : 'disabled'}>Дальше</button>`;
   } else {
-    const items = [[S.account && S.account.loggedIn, 'Apple ID', S.account && S.account.loggedIn ? S.account.email : 'войти можно слева внизу']];
+    const items = [[S.account && S.account.loggedIn, 'Apple ID', S.account && S.account.loggedIn ? hideMail(S.account.email) : 'войти можно слева внизу']];
     if (S.os === 'windows') items.push([driverOK(), 'Драйвер Apple', driverOK() ? 'работает' : 'кнопка будет на Главной']);
     items.push([!!readyDevice(), 'iPhone', readyDevice() ? readyDevice().name : 'подключишь, когда будешь ставить']);
     body = `<h3>Готово!</h3><p class="lede">Справа — каталог российских приложений. Поиск — ${KEY}.</p>
