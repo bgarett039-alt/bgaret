@@ -215,6 +215,9 @@ h2{margin:0;font:750 27px/1.15 var(--disp);letter-spacing:-.5px}
 .statuscard span{display:block;color:var(--muted);margin:3px 0 10px}
 .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
 .act{background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:16px;text-align:left;min-height:122px;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .2s}
+.act{position:relative}
+/* невидимая «подошва» под карточкой: когда она приподнимается, курсор на её нижнем крае не выпадает из наведения (иначе дрожит) */
+.act::after,#dlBtn::after{content:"";position:absolute;left:0;right:0;top:100%;height:6px}
 .act:hover{transform:translateY(-3px)}
 .act b{font:700 16px/1.2 var(--disp);display:block}
 .act span{color:var(--muted);font-size:12.5px;margin-top:3px}
@@ -409,11 +412,13 @@ input::-ms-reveal,input::-ms-clear{display:none}
 .edge:hover,.edge.open,#eU,#eD{gap:8px}.edge:hover span,.edge.open span,.edge:focus-visible span,#eU span,#eD span{max-width:220px}
 #eU,#eD{box-shadow:var(--shadow),inset 0 0 0 1.5px var(--line);opacity:.95}
 .edge:hover{opacity:1}
-.edge svg{width:16px;height:16px}
-#eL{left:296px;top:50%;transform:translateY(-50%)}#eL:hover{transform:translateY(-50%) translateX(-3px)}
-#eR{right:20px;top:50%;transform:translateY(-50%)}#eR:hover{transform:translateY(-50%) translateX(3px)}
-#eU{top:80px;left:calc(50% + 140px);transform:translateX(-50%)}#eU:hover{transform:translateX(-50%) translateY(-3px)}
-#eD{bottom:20px;left:calc(50% + 140px);transform:translateX(-50%)}#eD:hover{transform:translateX(-50%) translateY(3px)}
+.edge{cursor:pointer}
+/* кнопка при наведении не сдвигается — иначе, если курсор на её краю, она выскакивает из-под него и дрожит; двигается только стрелка внутри */
+.edge svg{width:16px;height:16px;transition:transform .18s}
+#eL{left:296px;top:50%;transform:translateY(-50%)}#eL:hover svg{transform:translateX(-3px)}
+#eR{right:20px;top:50%;transform:translateY(-50%)}#eR:hover svg{transform:translateX(3px)}
+#eU{top:80px;left:calc(50% + 140px);transform:translateX(-50%)}#eU:hover svg{transform:translateY(-3px)}
+#eD{bottom:20px;left:calc(50% + 140px);transform:translateX(-50%)}#eD:hover svg{transform:translateY(3px)}
 body.wizard .edge{display:none}
 @media (max-width:980px){#eL{left:20px}#eU,#eD{left:50%}}
 
