@@ -1414,7 +1414,7 @@ function renderPurchaseList() {
     const st = devState(a);
     const tag = !st ? '' : st.k === 'missing' ? '<span class="tag">Нет на iPhone</span>' : st.k === 'old' ? `<span class="tag gone">На iPhone ${esc(st.v)} → ${esc(st.nv)}</span>` : '<span class="tag live">На iPhone</span>';
     const btn = st && st.k === 'old' ? `<button class="btn sm" onclick="event.stopPropagation();download(${js(a.id)}, ${js(a.name)}, '', '', true)">Обновить</button>` : actionBtn(a.id, a.name, true);
-    return `<div class="row" onclick="openApp(${js(a.id)}, ${js(a.name)}, 'purchases')">${iconHTML(a.id, a.name, {dot:true})}<div class="nm"><b>${esc(a.name)}</b><span>${a.date ? 'Скачано ' + esc(a.date) : ''}</span></div>${tag}${btn}</div>`;
+    return `<div class="row" onclick="openApp(${js(a.id)}, ${js(a.name)}, 'purchases')">${iconHTML(a.id, a.name, {dot:true})}<div class="nm"><b>${esc(a.name)}</b><span>${[maskTag(a.id), a.date ? 'Скачано ' + esc(a.date) : ''].filter(Boolean).join(' · ')}</span></div>${tag}${btn}</div>`;
   }).join('') || '<div class="empty"><b>Ничего</b>Поменяй фильтр или вкладку.</div>';
   fillInfo(list.slice(0, 300).map(a => a.id));
 }
@@ -1431,6 +1431,7 @@ function maskOf(id) {
   for (const b of S.catalog.brands || []) { const a = (b.apps || []).find(x => x.id === id); if (a) return a.store ? {brand: b.brand, store: a.store} : null; }
   return null;
 }
+const maskTag = id => { const m = maskOf(id); return m ? '<b style="color:var(--text)">Маскировка: ' + esc(m.brand) + '</b>' : ''; };
 function renderLibrary() {
   $('libLede').innerHTML = (S.libDirDefault === false && S.libDir
     ? `Всё скачанное лежит в твоей папке: <b>${esc(S.libDir)}</b> · <a href="#" onclick="resetLibDir();return false">вернуть обычную</a>.`
@@ -1671,7 +1672,7 @@ function renderBatch() {
   if (!b.items.length) { $('batchBody').innerHTML = `<p class="lede">Всё удалённое из твоих покупок уже лежит в библиотеке. Отлично!</p><div class="acts2"><button class="btn" onclick="closeModal('batchModal')">Готово</button></div>`; return; }
   $('batchBody').innerHTML = `<p class="lede">Нашлось ${b.items.length} ${plural(b.items.length,'приложение','приложения','приложений')}, которых уже нет в App Store и ещё нет в твоей библиотеке. Сними галочки с ненужного.</p>
     <div class="tools" style="margin:0"><button class="btn ghost sm" onclick="batchAll(true)">Выбрать всё</button><button class="btn ghost sm" onclick="batchAll(false)">Снять всё</button><input class="field" placeholder="Фильтр" oninput="batchFilter(this.value)" style="flex:1;max-width:220px"></div>
-    <div class="blist" id="blist">${b.items.map(a => `<label class="brow" data-n="${esc(norm(a.name))}"><input type="checkbox" ${b.sel.has(a.id) ? 'checked' : ''} onchange="batchToggle(${js(a.id)}, this.checked)">${iconHTML(a.id, a.name)}<div class="nm"><b>${esc(a.name)}</b><span>${a.date ? 'Скачано ' + esc(a.date) : ''}</span></div></label>`).join('')}</div>
+    <div class="blist" id="blist">${b.items.map(a => `<label class="brow" data-n="${esc(norm(a.name))}"><input type="checkbox" ${b.sel.has(a.id) ? 'checked' : ''} onchange="batchToggle(${js(a.id)}, this.checked)">${iconHTML(a.id, a.name)}<div class="nm"><b>${esc(a.name)}</b><span>${[maskTag(a.id), a.date ? 'Скачано ' + esc(a.date) : ''].filter(Boolean).join(' · ')}</span></div></label>`).join('')}</div>
     <div class="acts2"><span style="color:var(--muted);margin-right:auto" id="bcount"></span><button class="btn ghost" onclick="closeModal('batchModal')">Отмена</button><button class="btn" id="batchGo" onclick="runBatch()"></button></div>`;
   updateBatchCount();
 }
