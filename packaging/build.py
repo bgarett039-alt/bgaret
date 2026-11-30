@@ -209,10 +209,12 @@ END
 syso = make_syso()
 
 # ---------- Windows и Linux ----------
-for goos, arch_dir, exe in [("windows", "windows_amd64", NAME + ".exe"), ("linux", "linux_amd64", "dimakrohobor")]:
+for goos, arch_dir, exe in [("windows", "windows_amd64", SLUG + ".exe"), ("linux", "linux_amd64", "dimakrohobor")]:
     d = os.path.join(OUT, f"{SLUG}-{VER}-{goos}")
     os.makedirs(d)
     go_build(goos, "amd64", os.path.join(d, exe))
+    if goos == "windows":  # «мост»: старые версии и ярлыки запускают файл со старым русским именем — он откроет DimaKrohobor.exe
+        shutil.copy(os.path.join(d, exe), os.path.join(d, NAME + ".exe"))
     copy_main(d, [arch_dir])
     copy_files(os.path.join(d, "Files"))
     licenses(d)

@@ -756,7 +756,7 @@ func (t *Tools) Install(ctx context.Context, d Device, ipa string, c *JobCtl) er
 	if d.Network {
 		via = " по Wi‑Fi"
 	}
-	tmp := filepath.Join(os.TempDir(), fmt.Sprintf("krohobor_%d.ipa", time.Now().UnixNano()))
+	tmp := filepath.Join(toolBase(os.TempDir()), fmt.Sprintf("krohobor_%d.ipa", time.Now().UnixNano()))
 	if err := copyFile(ipa, tmp); err != nil {
 		return err
 	}

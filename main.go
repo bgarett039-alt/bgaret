@@ -765,7 +765,7 @@ func (s *Server) enqueue(req DLReq) *Job {
 		if !acc.LoggedIn {
 			return "", fmt.Errorf("сначала войди в Apple ID")
 		}
-		tmp, err := os.MkdirTemp(s.appsDir(), ".download-")
+		tmp, err := os.MkdirTemp(toolBase(s.appsDir()), ".download-")
 		if err != nil {
 			return "", err
 		}
@@ -812,7 +812,7 @@ func (s *Server) enqueue(req DLReq) *Job {
 			name := firstNonEmpty(req.Name, s.nameFromLists(req.ID), meta.Name)
 			dst := filepath.Join(s.appsDir(), FinalName(name, meta, acc.Email))
 			_ = os.Remove(dst)
-			if err := os.Rename(f, dst); err != nil {
+			if err := moveFile(f, dst); err != nil {
 				return "", err
 			}
 			saved = append(saved, filepath.Base(dst))

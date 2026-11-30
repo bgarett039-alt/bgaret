@@ -211,6 +211,11 @@ func applyUpdate(c *JobCtl) (string, error) {
 			return "", err
 		}
 		newExe = self
+		if runtime.GOOS == "windows" { // с версии 1.4.23 файл называется по-латински
+			if lat := filepath.Join(root, programExe); fileExists(lat) {
+				newExe = lat
+			}
+		}
 		_ = os.Chmod(newExe, 0o755)
 	}
 	_ = os.Remove(zipPath)

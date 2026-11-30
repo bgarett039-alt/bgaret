@@ -10,7 +10,8 @@ import (
 	"strings"
 )
 
-const programExe = "Дима Крохобор.exe"
+const programExe = "DimaKrohobor.exe" // раньше — «Дима Крохобор.exe»; русское имя файла у некоторых людей ломало запуск
+const oldProgramExe = "Дима Крохобор.exe"
 
 // archiveLooksRight — в архиве есть и сама программа, и папка MainApp (то есть архив целый).
 func archiveLooksRight(path string) bool {
@@ -22,7 +23,7 @@ func archiveLooksRight(path string) bool {
 	var exe, main bool
 	for _, f := range z.File {
 		n := strings.ReplaceAll(f.Name, "\\", "/")
-		if strings.HasSuffix(n, "/"+programExe) || n == programExe {
+		if strings.HasSuffix(n, "/"+programExe) || n == programExe || strings.HasSuffix(n, "/"+oldProgramExe) || n == oldProgramExe {
 			exe = true
 		}
 		if strings.Contains(n, "MainApp/") {
@@ -111,7 +112,7 @@ func extractProgramZip(zpath string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if filepath.Base(target) == programExe {
+		if b := filepath.Base(target); b == programExe || (exe == "" && b == oldProgramExe) {
 			exe = target
 		}
 	}

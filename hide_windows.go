@@ -27,6 +27,17 @@ func startupChecks() {
 	if err != nil {
 		return
 	}
+	// «мост» со старого имени: ярлыки и обновление со старых версий запускают «Дима Крохобор.exe» —
+	// он просто открывает настоящий DimaKrohobor.exe рядом и закрывается
+	if strings.EqualFold(filepath.Base(exe), oldProgramExe) {
+		if lat := filepath.Join(filepath.Dir(exe), programExe); fileExists(lat) {
+			cmd := exec.Command(lat)
+			cmd.Dir = filepath.Dir(lat)
+			if cmd.Start() == nil {
+				os.Exit(0)
+			}
+		}
+	}
 	low := strings.ToLower(exe)
 	tmp := strings.ToLower(os.TempDir())
 	inZip := (strings.HasPrefix(low, tmp) && strings.Contains(low, ".zip")) || strings.Contains(low, `\temp\7zo`) || strings.Contains(low, `\temp\rar$`)
@@ -45,7 +56,7 @@ func rescueFromZip() {
 	home, _ := os.UserHomeDir()
 	dirs := []string{filepath.Join(home, "Downloads"), filepath.Join(home, "Desktop")}
 	if z := findProgramZip(dirs); z != "" {
-		if askYesNo("Дима Крохобор", "Программа не запускается отдельно от своих файлов — один «Дима Крохобор.exe» из архива вытаскивать нельзя.\n\nЯ нашёл скачанный архив:\n"+z+"\n\nРаспаковать его сам и запустить правильную копию?") {
+		if askYesNo("Дима Крохобор", "Программа не запускается отдельно от своих файлов — один «DimaKrohobor.exe» из архива вытаскивать нельзя.\n\nЯ нашёл скачанный архив:\n"+z+"\n\nРаспаковать его сам и запустить правильную копию?") {
 			exe, err := extractProgramZip(z)
 			if err != nil {
 				msgBox("Дима Крохобор", "Не получилось распаковать: "+err.Error()+"\n\nРаспакуй архив вручную: правой кнопкой → «Извлечь всё…».")
@@ -55,7 +66,7 @@ func rescueFromZip() {
 		}
 		return
 	}
-	if askYesNo("Дима Крохобор", "Программа не запускается отдельно от своих файлов — один «Дима Крохобор.exe» из архива вытаскивать нельзя.\n\nСделай так: правой кнопкой по скачанному архиву → «Извлечь всё…» → «Извлечь». Потом открой распакованную папку и запусти «Дима Крохобор.exe» оттуда.\n\nОткрыть папку «Загрузки»?") {
+	if askYesNo("Дима Крохобор", "Программа не запускается отдельно от своих файлов — один «DimaKrohobor.exe» из архива вытаскивать нельзя.\n\nСделай так: правой кнопкой по скачанному архиву → «Извлечь всё…» → «Извлечь». Потом открой распакованную папку и запусти «DimaKrohobor.exe» оттуда.\n\nОткрыть папку «Загрузки»?") {
 		_ = exec.Command("explorer", filepath.Join(home, "Downloads")).Start()
 	}
 }
