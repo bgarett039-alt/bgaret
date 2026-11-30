@@ -35,6 +35,13 @@ func (l *loginSession) text() string {
 	return cleanLine(l.out.String())
 }
 
+// raw — вывод с переводами строк (для выжимки ответов Apple: по строкам видно, где кончается адрес).
+func (l *loginSession) raw() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return reANSI.ReplaceAllString(l.out.String(), "")
+}
+
 func (l *loginSession) exited() bool {
 	select {
 	case <-l.done:
@@ -73,15 +80,15 @@ func interactiveLoginSupported() bool {
 }
 
 // LoginStart начинает вход. Если Apple просит код — возвращает NeedCode и открытую сессию.
-func (t *Tools) LoginStart(email, password string) (*loginSession, LoginResult) {
-	l, res := t.loginStart(email, password, true)
+func (t *Tools) LoginStart(parent context.Context, email, password string) (*loginSession, LoginResult) {
+	l, res := t.loginStart(parent, email, password, true)
 	if l == nil && !res.OK && reUnknownOpt.MatchString(res.Error) {
-		return t.loginStart(email, password, false) // старый ipatool без --debug
+		return t.loginStart(parent, email, password, false) // старый ipatool без --debug
 	}
 	return l, res
 }
 
-func (t *Tools) loginStart(email, password string, debug bool) (*loginSession, LoginResult) {
+func (t *Tools) loginStart(parent context.Context, email, password string, debug bool) (*loginSession, LoginResult) {
 	addSecret(password) // до конца входа: терминал может повторить пароль в выводе
 	go func() { time.Sleep(7 * time.Minute); dropSecret(password) }()
 	// --debug: ipatool показывает ответ Apple целиком — по нему отличаем неверный пароль от запроса кода.
@@ -91,7 +98,7 @@ func (t *Tools) loginStart(email, password string, debug bool) (*loginSession, L
 		args = append(args, "--debug")
 	}
 	wbin, wargs := ttyWrap(t.Ipatool, args)
-	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Minute) // на ввод кода — с запасом
+	ctx, cancel := context.WithTimeout(parent, 6*time.Minute) // на ввод кода — с запасом
 	cmd := t.command(ctx, "", wbin, wargs...)
 	in, err := cmd.StdinPipe()
 	if err != nil {
@@ -121,6 +128,7 @@ func (t *Tools) loginStart(email, password string, debug bool) (*loginSession, L
 	}()
 	go func() { _ = cmd.Wait(); pw.Close(); close(l.done); cancel() }()
 
+	began := time.Now()
 	hide := func(res LoginResult) LoginResult { // на случай, если терминал отобразил введённый пароль
 		res.Error = strings.ReplaceAll(res.Error, password, "•••")
 		return res
@@ -131,13 +139,16 @@ func (t *Tools) loginStart(email, password string, debug bool) (*loginSession, L
 		if strings.TrimSpace(l.text()) == "" {
 			return nil, LoginResult{Error: "no response", Hint: noAppleAnswer}
 		}
+		logDigest("Mac, до пароля", l.raw(), time.Since(began))
 		return nil, hide(t.loginOutcome(email, l.text(), false))
 	}
 	_, _ = io.WriteString(in, password+"\n")
-	mark := len(l.text())
+	sent := time.Now()
+	mark, rmark := len(l.text()), len(l.raw())
 	if l.waitFor(90*time.Second, mark, "2fa code", "auth code", "two-factor") && !l.exited() {
 		// Apple отвечает «BadLogin» и на неверный пароль, и на «нужен код». Разница — в поле failureType:
 		// при запросе кода оно пустое, при неверном пароле заполнено.
+		logDigest("Mac, после пароля: Apple просит код", l.raw()[rmark:], time.Since(sent))
 		ft, cm := appleFailure(l.text()[mark:])
 		logf("вход: Apple просит код (failureType=%q, сообщение=%q)", ft, cm)
 		if ft != "" || badPassMsg.MatchString(cm) {
@@ -150,21 +161,28 @@ func (t *Tools) loginStart(email, password string, debug bool) (*loginSession, L
 	if !l.exited() { // Apple так и не ответила за 90 секунд
 		l.kill()
 		<-l.done
+		logDigest("Mac, после пароля: Apple не ответила", l.raw()[rmark:], time.Since(sent))
 		return nil, LoginResult{Error: "no response", Hint: noAppleAnswer}
 	}
 	<-l.done
+	logDigest("Mac, после пароля: вход завершился", l.raw()[rmark:], time.Since(sent))
 	return nil, hide(t.loginOutcome(email, l.text(), false))
 }
 
 // LoginCode передаёт код в открытый вход и ждёт результата.
-func (t *Tools) LoginCode(l *loginSession, code string) LoginResult {
+func (t *Tools) LoginCode(ctx context.Context, l *loginSession, code string) LoginResult {
 	if l.exited() {
 		return LoginResult{Error: "Вход прервался — Apple ждёт код только несколько минут. Нажми «Войти заново»."}
 	}
-	mark := len(l.text())
+	mark, rmark := len(l.text()), len(l.raw())
+	sent := time.Now()
 	_, _ = io.WriteString(l.stdin, code+"\n")
 	select {
 	case <-l.done:
+	case <-ctx.Done(): // человек нажал «Отменить»
+		l.kill()
+		<-l.done
+		return LoginResult{Error: "cancelled", Hint: "Вход отменён."}
 	case <-time.After(2 * time.Minute):
 		l.kill()
 		<-l.done
@@ -174,6 +192,9 @@ func (t *Tools) LoginCode(l *loginSession, code string) LoginResult {
 		out = out[mark:]
 	}
 	out = strings.ReplaceAll(out, code, "") // терминал повторяет введённый код
+	if r := l.raw(); rmark <= len(r) {
+		logDigest("Mac, после кода", r[rmark:], time.Since(sent))
+	}
 	return t.loginOutcome(l.email, out, true)
 }
 

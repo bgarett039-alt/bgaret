@@ -27,10 +27,20 @@ func (s *Server) driverCheck(ctx context.Context) Check {
 	g := "Драйвер iPhone"
 	switch runtime.GOOS {
 	case "windows":
-		state := winServiceState(ctx, "Apple Mobile Device Service")
+		// Служба называется по-разному (iTunes и «Устройства Apple» из Microsoft Store), а у части людей
+		// стоит «stopped», хотя iPhone работает. Главный признак — iPhone виден: значит, драйвер в порядке.
+		raw := driverState(ctx)
+		if raw == "ok" {
+			return Check{Group: g, Name: "Драйвер Apple Mobile Device", OK: true, Info: "Служба Apple Mobile Device работает"}
+		}
+		if s.tools.AnyDevice(ctx) {
+			return Check{Group: g, Name: "Драйвер Apple Mobile Device", OK: true, Info: "iPhone виден — драйвер работает"}
+		}
+		state := "STOPPED"
+		if raw == "missing" {
+			state = ""
+		}
 		switch state {
-		case "RUNNING":
-			return Check{Group: g, Name: "Драйвер Apple Mobile Device", OK: true, Info: "Служба Apple Mobile Device Service работает"}
 		case "":
 			return Check{Group: g, Name: "Драйвер Apple Mobile Device", Info: "Не установлен",
 				Hint:   "Без него компьютер не видит iPhone. Нажми кнопку — программа скачает официальный драйвер с сайта Apple и установит только его, без iTunes.",
@@ -50,7 +60,17 @@ func (s *Server) driverCheck(ctx context.Context) Check {
 	}
 }
 
-// driverState для мастера и плашки: ok / missing / stopped.
+// driverStatus — состояние драйвера для мастера и плашки: ok / missing / stopped.
+// Если iPhone виден, драйвер работает, даже когда служба Windows числится остановленной.
+func (s *Server) driverStatus(ctx context.Context) string {
+	st := driverState(ctx)
+	if st != "ok" && s.tools != nil && s.tools.AnyDevice(ctx) {
+		return "ok"
+	}
+	return st
+}
+
+// driverState — только по службе Windows: ok / missing / stopped.
 func driverState(ctx context.Context) string {
 	// Служба называется по-разному: iTunes ставит «Apple Mobile Device Service»,
 	// приложение «Устройства Apple» из Microsoft Store — «AppleMobileDeviceService».
@@ -168,7 +188,7 @@ func installDriver(c *JobCtl) (string, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	if winServiceState(ctx, "Apple Mobile Device Service") == "RUNNING" {
+	if driverState(ctx) == "ok" {
 		return "Драйвер установлен и работает. Переподключи iPhone.", nil
 	}
 	return "Драйвер установлен. Перезагрузи компьютер, если iPhone всё ещё не виден.", nil

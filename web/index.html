@@ -102,6 +102,8 @@ h2{margin:0;font:750 27px/1.15 var(--disp);letter-spacing:-.5px}
 .note{padding:12px 14px;border-radius:14px;background:var(--gone);font-size:13.5px;margin:0 0 12px}
 .note.blue{background:var(--newbg)}
 .note.err{background:rgba(229,72,77,.15);color:var(--err)}
+.note.ok{background:rgba(48,164,108,.15);color:var(--ok)}
+.note .btn.sm{margin-left:8px}
 .empty{color:var(--muted);text-align:center;padding:40px 12px}
 .empty b{display:block;color:var(--text);font:700 17px var(--disp);margin-bottom:4px}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .9s linear infinite;vertical-align:-2px}
@@ -862,6 +864,7 @@ function openAccount() {
 /* ================= вход ================= */
 function loginFormHTML(p) {
   return `<p class="lede">Нужен тот Apple ID, на котором приложения были раньше. Пароль уходит только в Apple, программа его не хранит.</p>
+  <div id="${p}Link">${linkHTML()}</div>
   <form onsubmit="doLogin(event,'${p}')">
     <div id="${p}Cred"><div class="fld"><label>Apple ID</label><input type="email" id="${p}Email" autocomplete="username" placeholder="почта@icloud.com" required></div>
       <div class="fld"><label>Пароль</label><div class="pw"><input type="password" id="${p}Pass" autocomplete="current-password" required><button type="button" class="eye" title="Показать пароль" aria-label="Показать пароль" onclick="togglePw('${p}', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div></div>
@@ -880,19 +883,58 @@ function togglePw(p, b) {
   i.type = show ? 'text' : 'password'; b.classList.toggle('on', show);
   b.title = show ? 'Скрыть пароль' : 'Показать пароль'; b.setAttribute('aria-label', b.title); i.focus();
 }
-function showLogin() { $('loginBox').innerHTML = loginFormHTML('m'); openModal('loginModal'); setTimeout(() => $('mEmail').focus(), 50); }
+function showLogin() { loginTok++; $('loginBox').innerHTML = loginFormHTML('m'); openModal('loginModal'); setTimeout(() => $('mEmail').focus(), 50); checkAppleLink(); }
+// связь с сервером входа Apple: проверяется при открытии окна входа
+function linkHTML() {
+  if (S.linkState === 'ok') return '<div class="note ok">✓ Связь с Apple есть</div>';
+  if (S.linkState === 'bad') return '<div class="note err">Нет связи с Apple — вход не пройдёт. Включи VPN на весь компьютер (VPN только в браузере не поможет) или раздай интернет с телефона.<button type="button" class="btn sm" onclick="checkAppleLink()">Проверить ещё раз</button></div>';
+  return '<div class="note">Проверяю связь с Apple…</div>';
+}
+function paintLink() { for (const p of ['m', 'w']) { const el = $(p + 'Link'); if (el) el.innerHTML = linkHTML(); } }
+async function checkAppleLink() {
+  S.linkState = 'check'; paintLink();
+  let ok = false;
+  try { ok = (await api('/api/apple-link')).ok; } catch (e) {}
+  S.linkState = ok ? 'ok' : 'bad'; paintLink();
+}
+// вход идёт в фоне: программа сразу отвечает «начал», а окно каждую секунду спрашивает, как дела
+let loginTok = 0;
+async function waitLogin(p, id, btn, tok, codeStep) {
+  let fails = 0, hinted = false, first = true;
+  for (;;) {
+    await new Promise(r => setTimeout(r, first ? 400 : 1000)); first = false;
+    if (tok !== loginTok) return null; // окно закрыли или начали заново
+    let st;
+    try { st = await api('/api/login-status?id=' + id); fails = 0; }
+    catch (e) { if (++fails >= 5) throw e; continue; }
+    if (st.gone) throw new Error('Вход прервался. Нажми «Войти» ещё раз.');
+    if (!st.running) return st.result;
+    btn.innerHTML = '<span class="spin"></span> ' + (codeStep ? 'Проверяю код…' : 'Вхожу…') + ' ' + st.elapsed + ' с';
+    if (st.elapsed >= 20 && !hinted) {
+      hinted = true;
+      $(p + 'Msg').innerHTML = codeStep
+        ? '<div class="note">Apple проверяет код дольше обычного. Подожди ещё немного — или отмени и войди заново.<button type="button" class="btn sm ghost" onclick="cancelLogin()">Отменить</button></div>'
+        : '<div class="note">Apple отвечает долго. Обычно дело в интернете: включи VPN на весь компьютер (VPN только в браузере не поможет) или раздай интернет с телефона — потом нажми «Отменить» и войди снова.<button type="button" class="btn sm ghost" onclick="cancelLogin()">Отменить</button></div>';
+    }
+  }
+}
+async function cancelLogin() { try { await api('/api/login-cancel', {method:'POST'}); } catch (e) {} }
 async function doLogin(e, p) {
   e.preventDefault();
-  const btn = $(p + 'Btn'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Вхожу…';
-  $(p + 'Msg').innerHTML = $(p + 'CodeF').hidden ? '<div class="note">Связываюсь с Apple — обычно до 15 секунд. Если Apple попросит код, он придёт на iPhone, а поле для него появится здесь.</div>' : '';
+  const btn = $(p + 'Btn'), tok = ++loginTok, codeStep = !$(p + 'CodeF').hidden;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Вхожу…';
+  $(p + 'Msg').innerHTML = codeStep ? '' : '<div class="note">Связываюсь с Apple — обычно до 15 секунд. Если Apple попросит код, он придёт на iPhone, а поле для него появится здесь.</div>';
   try {
-    const r = await api('/api/login', {json:{email:$(p + 'Email').value, password:$(p + 'Pass').value, code:$(p + 'Code').value}});
+    const start = await api('/api/login', {json:{email:$(p + 'Email').value, password:$(p + 'Pass').value, code:$(p + 'Code').value}});
+    const r = await waitLogin(p, start.id, btn, tok, codeStep);
+    if (r === null) return;
     if (r.ok) { $(p + 'Pass').value = ''; await loadStatus(); S.purchases = null; loadSavedPurchases(); if (p === 'm') { closeModal('loginModal'); renderAll(); } else wizNext(); toast('Вход выполнен', S.account && hideMail(S.account.email), {icon:ICON_OK, color:'var(--ok)'}); return; }
     if (r.needCode) { $(p + 'Cred').hidden = true; $(p + 'CodeF').hidden = false; $(p + 'Code').focus(); $(p + 'Msg').innerHTML = '<div class="note">Apple просит код с твоих устройств — введи его, чтобы закончить вход.<br><span style="opacity:.8">Код не пришёл за минуту? Скорее всего, пароль неверный: Apple просит код даже при ошибке в пароле. <a class="lnk" href="#" onclick="event.preventDefault();loginBack(\'' + p + '\')">Проверить пароль</a></span></div>'; btn.textContent = 'Подтвердить'; btn.disabled = false; return; }
+    if (r.error === 'cancelled') { $(p + 'Msg').innerHTML = '<div class="note">Вход отменён. Можно нажать «Войти» ещё раз.</div>'; if (!$(p + 'CodeF').hidden) { $(p + 'Code').value = ''; $(p + 'CodeF').hidden = true; $(p + 'Cred').hidden = false; } btn.disabled = false; btn.textContent = 'Войти'; return; }
     $(p + 'Msg').innerHTML = '<div class="note err">' + esc(r.hint || r.error) + '</div>';
     // не вышло на шаге с кодом — начинаем вход заново: старый код уже не действует
     if (!$(p + 'CodeF').hidden) { $(p + 'Code').value = ''; $(p + 'CodeF').hidden = true; $(p + 'Cred').hidden = false; btn.disabled = false; btn.textContent = 'Войти заново'; return; }
-  } catch (err) { $(p + 'Msg').innerHTML = '<div class="note err">' + esc(err.message) + '</div>'; }
+  } catch (err) { if (tok !== loginTok) return; $(p + 'Msg').innerHTML = '<div class="note err">' + esc(err.message) + '</div>'; }
   btn.disabled = false; btn.textContent = $(p + 'CodeF').hidden ? 'Войти' : 'Подтвердить';
 }
 function loginBack(p) { $(p + 'Code').value = ''; $(p + 'CodeF').hidden = true; $(p + 'Cred').hidden = false; $(p + 'Msg').innerHTML = ''; $(p + 'Btn').textContent = 'Войти'; $(p + 'Pass').focus(); $(p + 'Pass').select(); }
@@ -1838,7 +1880,7 @@ function wizGo(i) { const st = wizSteps(); S.wiz.i = Math.max(0, Math.min(i, st.
 function wizNext() { wizGo(S.wiz.i + 1); }
 function wizBack() { wizGo(S.wiz.i - 1); }
 function wizClose() {
-  $('wiz').hidden = true; $('wizVeil').hidden = true; S.wiz = null; wizMode = false; document.body.classList.remove('wizard');
+  S.linkState = null; $('wiz').hidden = true; $('wizVeil').hidden = true; S.wiz = null; wizMode = false; document.body.classList.remove('wizard');
   saveSetting({wizardDone:true, guideSeen:true, wizardVer:2}); layout(); renderBanners(); renderAll(); showView('home');
 }
 function renderWizard() {
@@ -1884,6 +1926,7 @@ function renderWizard() {
     nav = back + '<span class="grow"></span><button class="btn" onclick="wizClose()">Начать пользоваться</button>';
   }
   $('wiz').innerHTML = top + body + `<div class="wnav">${nav}</div>`;
+  if (w.step === 'login' && !(S.account && S.account.loggedIn) && !S.linkState) checkAppleLink();
 }
 
 /* ================= стрелки, перетаскивание и магнит ================= */

@@ -42,6 +42,7 @@ type Server struct {
 	token     string
 	authMu    sync.RWMutex  // вход/выход — эксклюзивно, остальные команды ipatool — параллельно
 	loginSess *loginSession // вход, который ждёт код подтверждения
+	loginBG   loginBG       // текущий вход, идущий в фоне
 	jobs      *Jobs
 
 	purchMu    sync.Mutex
@@ -240,7 +241,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	updMu.Unlock()
 	if runtime.GOOS == "windows" {
 		ctx, cancel := s.ctx(r, 10*time.Second)
-		res["driver"] = driverState(ctx)
+		res["driver"] = s.driverStatus(ctx)
 		cancel()
 	} else {
 		res["driver"] = "ok"
@@ -264,30 +265,74 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "введи Apple ID и пароль")
 		return
 	}
+	email, code := strings.TrimSpace(req.Email), strings.TrimSpace(req.Code)
+	// Вход идёт в фоне: сразу отвечаем «начал», а окно каждую секунду спрашивает /api/login-status.
+	id := s.loginBG.start(email, func(ctx context.Context) LoginResult {
+		return s.runLogin(ctx, email, req.Password, code)
+	})
+	writeJSON(w, map[string]interface{}{"started": true, "id": id})
+}
+
+func (s *Server) handleLoginStatus(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.URL.Query().Get("id"), 10, 64)
+	writeJSON(w, s.loginBG.status(id))
+}
+
+// handleAppleLink — «есть ли связь с сервером входа Apple»: показывается в окне входа.
+func (s *Server) handleAppleLink(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := s.ctx(r, 12*time.Second)
+	defer cancel()
+	d, err := reachable(ctx, "https://auth.itunes.apple.com/", 10*time.Second)
+	if err != nil {
+		logf("связь с сервером входа Apple: нет (%v)", err)
+		writeJSON(w, map[string]interface{}{"ok": false})
+		return
+	}
+	logf("связь с сервером входа Apple: есть, %s", d.Round(10*time.Millisecond))
+	writeJSON(w, map[string]interface{}{"ok": true, "ms": d.Milliseconds()})
+}
+
+func (s *Server) handleLoginCancel(w http.ResponseWriter, r *http.Request) {
+	cancelled := s.loginBG.cancelCurrent()
+	if cancelled {
+		logf("вход: отменён человеком")
+	}
+	writeJSON(w, map[string]bool{"ok": true, "cancelled": cancelled})
+}
+
+// runLogin — сам вход (раньше это был тело запроса /api/login). Работает в фоне.
+func (s *Server) runLogin(parent context.Context, email, password, code string) LoginResult {
 	s.authMu.Lock()
 	defer s.authMu.Unlock()
-	ctx, cancel := s.ctx(r, 2*time.Minute)
-	defer cancel()
-	email, code := strings.TrimSpace(req.Email), strings.TrimSpace(req.Code)
+	if parent.Err() != nil { // пока ждали очередь, вход уже отменили
+		return LoginResult{Error: "cancelled", Hint: "Вход отменён."}
+	}
 	var res LoginResult
 	switch {
 	case code != "" && s.loginSess != nil && strings.EqualFold(s.loginSess.email, email):
 		// код — в тот же открытый вход, где Apple его и попросила
-		res = s.tools.LoginCode(s.loginSess, code)
+		sess := s.loginSess
 		s.loginSess = nil
+		res = s.tools.LoginCode(parent, sess, code)
 	case code == "" && interactiveLoginSupported():
 		if s.loginSess != nil {
 			s.loginSess.kill()
+			s.loginSess = nil
 		}
-		s.loginSess, res = s.tools.LoginStart(email, req.Password)
+		s.loginSess, res = s.tools.LoginStart(parent, email, password)
 	default:
-		res = s.tools.Login(ctx, email, req.Password, code)
+		ctx, cancel := context.WithTimeout(parent, 2*time.Minute)
+		defer cancel()
+		res = s.tools.Login(ctx, email, password, code)
+	}
+	if parent.Err() != nil && !res.OK && !res.NeedCode {
+		return LoginResult{Error: "cancelled", Hint: "Вход отменён."}
 	}
 	if res.Error != "" && res.Hint != "" {
 		logf("вход не удался: %s", res.Error)
 	} else if res.Error != "" {
 		res.Hint = friendly(res.Error)
-		if req.Code != "" && badLoginRe.MatchString(res.Error) {
+		if code != "" && badLoginRe.MatchString(res.Error) {
 			res.Hint = "Apple не приняла код. Введи код, который пришёл последним, — сразу, пока он не устарел. Если код не приходил вовсе, скорее всего, неверный пароль: вернись и проверь его (глазик покажет, что введено)."
 		}
 		logf("вход не удался: %s", res.Error)
@@ -297,7 +342,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	s.purchMu.Lock()
 	s.purchCache = map[string][]StoreApp{}
 	s.purchMu.Unlock()
-	writeJSON(w, res)
+	return res
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -1140,6 +1185,9 @@ func main() {
 		},
 		"/api/status":          s.handleStatus,
 		"/api/login":           s.handleLogin,
+		"/api/login-status":    s.handleLoginStatus,
+		"/api/login-cancel":    s.handleLoginCancel,
+		"/api/apple-link":      s.handleAppleLink,
 		"/api/logout":          s.handleLogout,
 		"/api/search":          s.handleSearch,
 		"/api/catalog":         s.handleCatalog,

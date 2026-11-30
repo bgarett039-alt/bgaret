@@ -589,6 +589,41 @@ func (t *Tools) Devices(ctx context.Context) ([]Device, error) {
 	return devs, nil
 }
 
+var anyDevCache = struct {
+	sync.Mutex
+	ok bool
+	at time.Time
+}{}
+
+// AnyDevice — виден ли хоть один iPhone (кабелем или по Wi‑Fi), не проверяя «Доверять».
+// Журнал не засоряет: проверка нужна плашке драйвера и вызывается часто (ответ помнится 10 секунд).
+func (t *Tools) AnyDevice(ctx context.Context) bool {
+	if t == nil || t.IdeviceID == "" {
+		return false
+	}
+	anyDevCache.Lock()
+	defer anyDevCache.Unlock()
+	if time.Since(anyDevCache.at) < 10*time.Second {
+		return anyDevCache.ok
+	}
+	found := false
+	for _, flag := range []string{"-l", "-n"} {
+		cctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+		out, _ := t.command(cctx, "", t.IdeviceID, flag).Output()
+		cancel()
+		for _, line := range strings.Split(string(out), "\n") {
+			if f := strings.Fields(line + " "); len(f) > 0 && reUDID.MatchString(f[0]) {
+				found = true
+			}
+		}
+		if found {
+			break
+		}
+	}
+	anyDevCache.ok, anyDevCache.at = found, time.Now()
+	return found
+}
+
 func (t *Tools) diskUsage(ctx context.Context, args []string, udid string) (int64, int64) {
 	diskCache.Lock()
 	v, ok := diskCache.m[udid]
@@ -692,8 +727,12 @@ func (t *Tools) Install(ctx context.Context, d Device, ipa string, c *JobCtl) er
 		return err
 	}
 	if runtime.GOOS == "windows" {
+		// iPhone выбран — значит, он виден, и драйвер работает (служба при этом может числиться остановленной)
 		dctx, dcancel := context.WithTimeout(ctx, 10*time.Second)
-		state := driverState(dctx)
+		state := "ok"
+		if d.UDID == "" {
+			state = driverState(dctx)
+		}
 		dcancel()
 		if state != "ok" {
 			return errors.New("на компьютере нет драйвера Apple, без него Windows не видит iPhone. Установи его: на Главной кнопка «Установить драйвер Apple»")
