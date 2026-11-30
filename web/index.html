@@ -1385,7 +1385,7 @@ async function updateAllOld() {
 function renderLibrary() {
   $('libLede').innerHTML = (S.libDirDefault === false && S.libDir
     ? `Всё скачанное лежит в твоей папке: <b>${esc(S.libDir)}</b> · <a href="#" onclick="resetLibDir();return false">вернуть обычную</a>.`
-    : `Всё скачанное лежит у тебя: «${esc(FILES_APP())} → Документы → Дима Крохобор → Моя библиотека IPA».`) + ' Файл .ipa можно перетащить прямо в окно программы.';
+    : `Всё скачанное лежит у тебя: «${esc(FILES_APP())} → твоя папка пользователя → Дима Крохобор → Моя библиотека IPA».`) + ' Файл .ipa можно перетащить прямо в окно программы.';
   $('libList').innerHTML = S.files.map(f => `<div class="row" onclick="${f.id ? esc(`openApp(${JSON.stringify(f.id)}, ${JSON.stringify(f.name||f.file)}, 'library')`) : ''}">${iconHTML(f.id, f.name || f.file, {file:f.file})}
       <div class="nm"><b>${esc(f.name || f.file)} <span style="display:inline;color:var(--muted);font-weight:500">${esc(f.version || '')}</span></b><span title="${esc(f.file)}">${f.minOS ? 'нужна iOS ' + esc(f.minOS) + '+ · ' : ''}${fmtSize(f.size)}</span></div>
       <button class="qb" title="Показать в папке" onclick="event.stopPropagation();reveal(${js(f.file)})">${SVG_FOLDER}</button><button class="qb" title="Удалить" onclick="event.stopPropagation();trashFiles([${js(f.file)}])">${SVG_TRASH}</button>
@@ -1401,8 +1401,8 @@ function renderDevList() {
   $('devList').innerHTML = (!driverOK() ? `<div class="note"><b>Нет драйвера Apple</b> — без него Windows не видит iPhone. <button class="btn sm" style="margin-left:8px" onclick="installDriver()">Установить драйвер Apple</button></div>` : '')
     + (S.devices.map(d => `<div class="row" style="cursor:default"><div class="icon" style="background:${d.trusted ? 'var(--ok)' : 'var(--y)'}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${d.trusted ? '#fff' : '#232323'}" stroke-width="2" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 5h3"/>${d.network ? '<path d="M3 9.5a6 6 0 0 1 0 5M21 9.5a6 6 0 0 0 0 5"/>' : '<path d="M12 21.5v1.5"/>'}</svg></div>
       <div class="nm"><b>${esc(d.name)}</b><span>${d.trusted ? `iOS ${esc(d.ios)} · ${d.network ? 'по Wi‑Fi' : d.wifi ? 'по кабелю, Wi‑Fi включён' : 'по кабелю'}${d.free ? ' · свободно ' + fmtSize(d.free) + ' из ' + fmtSize(d.total) : ''}` : 'Разблокируй iPhone и нажми «Доверять» на его экране'}</span></div>
-      ${d.trusted ? '<span class="tag live">Готов к установке</span>' : '<span class="tag gone">Нужно «Доверять»</span>'}</div>${d.trusted && !d.network && !d.wifi && S.os !== 'linux' ? `<div class="note blue" style="margin:4px 0 8px"><b>Хочешь без кабеля?</b> Включи один раз синхронизацию по Wi‑Fi — и ставь приложения по воздуху. <a href="#" onclick="openHelp('wifi');return false">Как включить</a></div>` : ''}`).join('')
-    || `<div class="note blue"><b>iPhone не видно.</b> Подключи кабелем и разблокируй экран. <a href="#" onclick="openHelp('trust');return false">Не появляется «Доверять»?</a></div>`);
+      ${d.trusted ? '<span class="tag live">Готов к установке</span>' : '<span class="tag gone">Нужно «Доверять»</span>'}</div>${!d.trusted ? `<div class="note" style="margin:4px 0 8px"><b>Что сделать:</b> 1) разблокируй iPhone и держи экран включённым; 2) нажми «Доверять» и введи код-пароль телефона. <b>Окна «Доверять» нет?</b> Поменяй USB-порт и кабель (лучше родной), затем на iPhone: «Настройки → Основные → Перенос или сброс → Сбросить → Сбросить геопозицию и конфиденциальность» и подключи заново. <a href="#" onclick="openHelp('trust');return false">Подробнее</a></div>` : ''}${d.trusted && !d.network && !d.wifi && S.os !== 'linux' ? `<div class="note blue" style="margin:4px 0 8px"><b>Хочешь без кабеля?</b> Включи один раз синхронизацию по Wi‑Fi — и ставь приложения по воздуху. <a href="#" onclick="openHelp('wifi');return false">Как включить</a></div>` : ''}`).join('')
+    || `<div class="note blue"><b>iPhone не видно.</b> Подключи кабелем и разблокируй экран. Проверь кабель (нужен тот, что передаёт данные, а не только зарядку) и другой USB-порт без переходников. <a href="#" onclick="openHelp('trust');return false">Не появляется «Доверять»?</a></div>`);
 }
 async function loadChecks() {
   $('checksRes').innerHTML = '<div class="empty"><span class="spin"></span> Проверяю…</div>';
@@ -1835,7 +1835,7 @@ function chooseLibDir() {
   const n = S.files.length;
   askConfirm('Куда складывать файлы .ipa?', n ? `Выберешь папку (например, на другом диске) — и ${n} ${plural(n,'файл','файла','файлов')} из библиотеки переедут туда.` : 'Выберешь папку (например, на другом диске) — новые файлы будут появляться там.', 'Выбрать папку…', () => applyLibDir('pick'));
 }
-function resetLibDir() { askConfirm('Вернуть обычную папку?', 'Файлы переедут обратно в «Документы → Дима Крохобор → Моя библиотека IPA».', 'Вернуть', () => applyLibDir('reset')); }
+function resetLibDir() { askConfirm('Вернуть обычную папку?', 'Файлы переедут обратно в «твоя папка пользователя → Дима Крохобор → Моя библиотека IPA».', 'Вернуть', () => applyLibDir('reset')); }
 async function applyLibDir(action) {
   try {
     const r = await api('/api/library-dir', {json:{action, move:true}});
@@ -1876,7 +1876,7 @@ const FAQ = () => [
   ['crash', 'Приложение сразу закрывается после установки', 'Открой App Store на iPhone, войди в тот же Apple ID, с которого скачано приложение, и установи любое бесплатное приложение. После этого запусти проблемное приложение снова.'],
   ['code', 'Не приходит код подтверждения', 'Чаще всего неверный пароль — проверь его, войдя на icloud.com. Код приходит на твои устройства Apple. Если Apple временно заблокировала аккаунт после нескольких попыток — разблокируй его на iforgot.apple.com.'],
   ['friends', 'Можно ли поставить приложение другу?', 'Да. При первом запуске телефон друга попросит пароль от твоего Apple ID — введи его сам. Внутри файла записана почта твоего Apple ID, поэтому давай файлы только тем, кому доверяешь.'],
-  ['files', 'Где лежат скачанные файлы?', `В «${FILES_APP()} → Документы → Дима Крохобор → Моя библиотека IPA». Кнопка «Открыть папку» есть в разделе «Библиотека», а «Сменить папку…» там же — если на диске C мало места.`],
+  ['files', 'Где лежат скачанные файлы?', `В «${FILES_APP()} → твоя папка пользователя → Дима Крохобор → Моя библиотека IPA». Кнопка «Открыть папку» есть в разделе «Библиотека», а «Сменить папку…» там же — если на диске C мало места.`],
   ['virus', 'Windows пишет «файл содержит вирус»', 'Это ложное срабатывание: программа бесплатная и не подписана платным сертификатом, а такие Защитник Windows иногда помечает. Код программы открыт на GitHub. Чтобы вернуть файл: «Безопасность Windows» → «Защита от вирусов и угроз» → «Журнал защиты» → найди «Дима Крохобор» → «Действия» → «Разрешить на устройстве». Потом распакуй архив заново.'],
   ['old', 'Приложение не ставится — нужна iOS новее', 'Открой приложение и нажми «Показать старые версии»: у каждой видно, подойдёт ли она к iOS твоего iPhone. Скачай подходящую.'],
 ];

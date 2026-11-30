@@ -50,7 +50,7 @@ type Server struct {
 
 	lib      *libIndex
 	dlSem    chan struct{} // не больше двух загрузок одновременно
-	dataDir  string        // Документы/Дима Крохобор — видно пользователю
+	dataDir  string        // ~/Дима Крохобор — видно пользователю
 	cfgDir   string        // настройки и кэш
 	catalog  *Catalog
 	settings *settingsStore
@@ -1012,7 +1012,15 @@ func userDirs() (data, cfg string) {
 	if d := os.Getenv("KROHOBOR_DATA"); d != "" {
 		data = d
 	} else {
-		data = filepath.Join(home, "Documents", "Дима Крохобор")
+		// Раньше папка лежала в «Документах» — там мешают OneDrive, «Контролируемый доступ к папкам» (Windows)
+		// и вопросы про доступ при каждой новой версии (Mac). Теперь — в домашней папке; старую переносим один раз.
+		data = filepath.Join(home, "Дима Крохобор")
+		old := filepath.Join(home, "Documents", "Дима Крохобор")
+		if dirExists(old) && !dirExists(data) {
+			if err := os.Rename(old, data); err != nil {
+				data = old // не получилось перенести — остаёмся на старом месте, ничего не теряем
+			}
+		}
 	}
 	if d, err := os.UserConfigDir(); err == nil {
 		cfg = filepath.Join(d, "DimaKrohobor")
