@@ -607,9 +607,10 @@ body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizar
 <div class="veil" id="instModal"><div class="sheet"><h3>Куда установить?</h3><p class="lede" id="instFile"></p><div id="instList"></div><div class="acts2"><button class="btn ghost" onclick="closeModal('instModal')">Закрыть</button></div></div></div>
 <div class="veil" id="helpModal"><div class="sheet wide" id="helpBody"></div></div>
 <div class="veil" id="reportModal"><div class="sheet wide">
-  <h3>Сообщить о проблеме</h3><p class="lede">Программа собрала короткий отчёт. Пароля в нём нет, почта скрыта. Скопируй его и отправь в чат — там помогут.</p>
+  <h3>Сообщить о проблеме</h3><p class="lede" id="reportLede">Программа собрала короткий отчёт. Пароля в нём нет, почта скрыта. Скопируй его и отправь в чат — там помогут.</p>
   <textarea class="report" id="reportText" readonly></textarea><p class="lede" id="reportFile" style="font-size:12.5px;margin-top:8px"></p>
-  <div class="acts2"><button class="btn ghost" onclick="closeModal('reportModal')">Закрыть</button><button class="btn ghost" onclick="api('/api/show-file',{method:'POST'})">Показать полный журнал</button><button class="btn tg" onclick="sendReport()">Скопировать и открыть чат</button></div></div></div>
+  <div id="reportSent"></div>
+  <div class="acts2"><button class="btn ghost" onclick="closeModal('reportModal')">Закрыть</button><button class="btn ghost" onclick="api('/api/show-file',{method:'POST'})">Показать полный журнал</button><button class="btn" id="reportSendBtn" onclick="sendReportToAuthor()" hidden>Отправить автору</button><button class="btn tg" id="reportCopyBtn" onclick="sendReport()">Скопировать и открыть чат</button></div></div></div>
 <div class="veil" id="batchModal"><div class="sheet wide"><h3 id="batchT">Сохранить удалённое в библиотеку</h3><div id="batchBody"></div></div></div>
 <div class="veil" id="freshModal"><div class="sheet wide">
   <h3>Новые маскировки</h3><p class="lede">Поставь их на iPhone из App Store, пока их не удалили, — тогда они навсегда останутся в твоих покупках, и программа сможет вернуть их в любой момент.</p>
@@ -1855,9 +1856,30 @@ function openHelp(open) {
   openModal('helpModal');
 }
 async function openReport() {
-  $('reportText').value = 'Собираю отчёт…'; $('reportFile').textContent = ''; openModal('reportModal');
-  try { const r = await api('/api/report', {method:'POST'}); $('reportText').value = r.summary; $('reportFile').textContent = 'Полный журнал сохранён: ' + r.file + '. Пришли его, если в чате попросят подробности.'; S.chat = r.chat || S.chat; }
+  $('reportText').value = 'Собираю отчёт…'; $('reportFile').textContent = ''; $('reportSent').innerHTML = ''; $('reportSendBtn').hidden = true; $('reportCopyBtn').className = 'btn tg'; openModal('reportModal');
+  try {
+    const r = await api('/api/report', {method:'POST'}); $('reportText').value = r.summary; S.chat = r.chat || S.chat;
+    if (r.canSend) {
+      $('reportLede').textContent = 'Программа собрала отчёт: версия, проверка системы и журнал. Пароля и кодов в нём нет, почта скрыта. Нажми «Отправить автору» — отчёт получит номер, напиши его в чате.';
+      $('reportFile').textContent = 'Полный журнал тоже сохранён на компьютере: ' + r.file;
+      $('reportSendBtn').hidden = false; $('reportSendBtn').disabled = false; $('reportCopyBtn').className = 'btn ghost';
+    } else $('reportFile').textContent = 'Полный журнал сохранён: ' + r.file + '. Пришли его, если в чате попросят подробности.';
+  }
   catch (err) { $('reportText').value = err.message; }
+}
+async function sendReportToAuthor() {
+  const b = $('reportSendBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Отправляю…'; $('reportSent').innerHTML = '';
+  try {
+    const r = await api('/api/report-send', {method:'POST'});
+    if (r.ok) {
+      try { await navigator.clipboard.writeText('Отчёт №' + r.no); } catch (e) {}
+      $('reportSent').innerHTML = '<div class="note ok">✓ Отчёт отправлен. Его номер — <b>№' + esc(r.no) + '</b> (скопирован). Напиши этот номер в чате — и расскажи, что не получилось.<button type="button" class="btn sm" onclick="window.open(S.chat||S.channel,\'_blank\',\'noopener\')">Открыть чат</button></div>';
+      b.hidden = true; return;
+    }
+    $('reportSent').innerHTML = '<div class="note err">' + esc(r.error || 'Не получилось отправить') + '. Нажми «Скопировать и открыть чат» и отправь отчёт туда вручную.</div>';
+    $('reportCopyBtn').className = 'btn tg';
+  } catch (err) { $('reportSent').innerHTML = '<div class="note err">' + esc(err.message) + '</div>'; }
+  b.disabled = false; b.textContent = 'Отправить автору';
 }
 async function sendReport() {
   try { await navigator.clipboard.writeText($('reportText').value); } catch (e) { $('reportText').select(); document.execCommand('copy'); }
@@ -2013,7 +2035,17 @@ addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
 /* ================= клавиатура ================= */
 addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('q').focus(); $('q').select(); return; }
-  if (e.key === 'Escape') { if (dlOpen) { toggleDl(false); return; } document.querySelectorAll('.veil.show').forEach(m => m.classList.remove('show')); $('sres').hidden = true; document.body.classList.remove('menu-open'); if (S.view === 'detail') closeDetail(); else if (!S.wiz && S.view !== 'all') showView('all'); return; }
+  if (e.key === 'Escape') {
+    if (dlOpen) { toggleDl(false); return; }
+    // Esc закрывает то, что открыто (окно, подсказки поиска, меню). Камера «Весь стол» — только если закрывать нечего:
+    // раньше Esc в окне входа заодно отправлял весь интерфейс далеко.
+    const opened = document.querySelectorAll('.veil.show').length || !$('sres').hidden || document.body.classList.contains('menu-open');
+    document.querySelectorAll('.veil.show').forEach(m => m.classList.remove('show')); $('sres').hidden = true; document.body.classList.remove('menu-open');
+    if (opened) return;
+    if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) { document.activeElement.blur(); return; }
+    if (S.view === 'detail') closeDetail(); else if (!S.wiz) showView(S.view === 'all' ? 'home' : 'all');
+    return;
+  }
   if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName) || document.querySelector('.veil.show') || S.wiz) return;
   const dir = {ArrowRight:'R', ArrowLeft:'L', ArrowUp:'U', ArrowDown:'D'}[e.key];
   if (e.key === '0') { e.preventDefault(); showView(S.view === 'all' ? 'home' : 'all'); return; }
@@ -2027,7 +2059,10 @@ addEventListener('keydown', e => {
   cam = camFor('all'); apply();
   await loadStatus();
   renderHome();
-  await Promise.all([loadCatalog(), loadLib(), pollDevices()]);
+  // каталог и iPhone могут грузиться долго (медленный интернет, антивирус) — камера не ждёт их дольше 3 секунд
+  const rest = Promise.all([loadCatalog(), loadLib(), pollDevices()]);
+  await Promise.race([rest, new Promise(r => setTimeout(r, 3000))]);
+  rest.then(() => renderAll()).catch(() => {});
   loadSavedPurchases();
   setTimeout(autoCheckUpdate, 6000); setInterval(autoCheckUpdate, 2 * 3600e3);
   renderAll(); pollJobs();

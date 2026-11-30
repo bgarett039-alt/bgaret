@@ -1275,7 +1275,18 @@ func main() {
 			ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
 			defer cancel()
 			summary, path := s.buildReport(ctx)
-			writeJSON(w, map[string]string{"summary": summary, "file": path, "chat": ChatURL})
+			writeJSON(w, map[string]interface{}{"summary": summary, "file": path, "chat": ChatURL, "canSend": reportCanSend()})
+		},
+		"/api/report-send": func(w http.ResponseWriter, r *http.Request) {
+			ctx, cancel := context.WithTimeout(r.Context(), 80*time.Second)
+			defer cancel()
+			_, path := s.buildReport(ctx)
+			no, err := sendReport(ctx, path)
+			if err != nil {
+				writeJSON(w, map[string]interface{}{"ok": false, "error": err.Error(), "chat": ChatURL})
+				return
+			}
+			writeJSON(w, map[string]interface{}{"ok": true, "no": no, "chat": ChatURL})
 		},
 		"/api/show-file": func(w http.ResponseWriter, r *http.Request) {
 			openPath(logDir)
