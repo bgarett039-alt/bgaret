@@ -1294,7 +1294,8 @@ function renderSearchRes() {
   }
   const brandRow = g => {
     const b = g.b, n = b.apps.length, q = norm($('q').value || ''), first = b.apps[0];
-    const byMask = !norm(b.brand).includes(q) && g.hits.find(h => h.storeAs && norm(h.storeAs).includes(q));
+    // нашлось по маске: имя маски совпало буква в букву, либо (латиница ↔ кириллица, «tropa» ↔ «тропа») нашлась только маска, без оригинала
+    const byMask = !norm(b.brand).includes(q) && (g.hits.find(h => h.storeAs && norm(h.storeAs).includes(q)) || (g.hits.every(h => h.storeAs) ? g.hits[0] : null));
     const pick = byMask ? byMask.id : first.id;
     return `<div class="row" onclick="$('sres').hidden=true;openBrand(${g.bi}, ${js(pick)}, 'search')">${iconHTML(first.id, b.brand, {dot:true})}<div class="nm"><b>${esc(b.brand)}</b><span>${n} ${plural(n,'версия','версии','версий')}${byMask ? ' · нашлось по «' + esc(byMask.storeAs) + '»' : ' · ' + esc(b.category)}</span></div><button class="btn ghost sm" onclick="event.stopPropagation();$('sres').hidden=true;openBrand(${g.bi}, ${js(pick)}, 'search')">Выбрать версию</button></div>`;
   };
