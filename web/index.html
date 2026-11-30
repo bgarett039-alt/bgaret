@@ -77,7 +77,8 @@ h2{margin:0;font:750 27px/1.15 var(--disp);letter-spacing:-.5px}
 /* кнопки, метки */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--y);color:var(--ink);font-weight:700;border-radius:12px;padding:10px 16px;white-space:nowrap;text-decoration:none;transition:background .15s,transform .15s}
 .btn:hover{background:var(--y2)}
-.btn:active{transform:scale(.97)}
+/* нажатие: затемнение, а не сжатие — сжатая кнопка выпускала курсор на краю, и щелчок мог не засчитаться */
+.btn:active{filter:brightness(.92)}
 .btn.ghost{background:var(--card2);color:var(--text)}
 .btn.ghost:hover{background:var(--hover)}
 .btn.tg{background:var(--tg);color:#fff}.btn.tg:hover{background:var(--tg2)}
