@@ -11,8 +11,11 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"time"
 )
+
+var pickBusy atomic.Bool // окно выбора папки уже открыто — второе не открываем
 
 // appsDir — где сейчас лежит библиотека IPA.
 func (s *Server) appsDir() string {
@@ -165,6 +168,11 @@ func (s *Server) handleLibraryDir(w http.ResponseWriter, r *http.Request) {
 	case "reset":
 		target = s.defaultAppsDir()
 	case "pick":
+		if !pickBusy.CompareAndSwap(false, true) {
+			resp(map[string]interface{}{"error": "Окно выбора папки уже открыто — найди его на панели задач."})
+			return
+		}
+		defer pickBusy.Store(false)
 		p, err := pickFolder(r.Context(), s.appsDir())
 		if err != nil {
 			resp(map[string]interface{}{"error": err.Error()})

@@ -1863,7 +1863,9 @@ function chooseLibDir() {
   askConfirm('Куда складывать файлы .ipa?', n ? `Выберешь папку (например, на другом диске) — и ${n} ${plural(n,'файл','файла','файлов')} из библиотеки переедут туда.` : 'Выберешь папку (например, на другом диске) — новые файлы будут появляться там.', 'Выбрать папку…', () => applyLibDir('pick'));
 }
 function resetLibDir() { askConfirm('Вернуть обычную папку?', 'Файлы переедут обратно в «твоя папка пользователя → Дима Крохобор → Моя библиотека IPA».', 'Вернуть', () => applyLibDir('reset')); }
+let libBusy = false;
 async function applyLibDir(action) {
+  if (libBusy) return; libBusy = true;
   try {
     const r = await api('/api/library-dir', {json:{action, move:true}});
     if (r.cancelled) return;
@@ -1871,6 +1873,7 @@ async function applyLibDir(action) {
     await loadLib(); renderAll();
     toast('Папка библиотеки сменилась', r.moved ? `Перенёс файлов: ${r.moved}` : 'Новые файлы будут появляться здесь', {color:'var(--ok)'});
   } catch (e) { toast('Папку не сменил', e.message, {icon:ICON_ERR, color:'var(--err)'}); }
+  finally { libBusy = false; }
 }
 function askConfirm(title, sub, okLabel, fn) {
   $('askT').textContent = title; $('askS').textContent = sub; $('askOk').textContent = okLabel;
