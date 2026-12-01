@@ -533,6 +533,8 @@ body.tour.tourmenu #reportNavBtn{box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255
 .tlabel svg{display:block;margin:calc(var(--tl,100px) * .04) auto 0;height:calc(var(--tl,100px) * .5);width:auto;overflow:visible}
 .tlabel svg path{stroke-width:5}
 body.tourall .tlabel{display:block}
+.tlabel.r{text-align:right}.tlabel.r svg{margin-right:calc(var(--tl,100px) * .6);margin-left:auto}
+.tlabel.l{text-align:left}.tlabel.l svg{margin-left:calc(var(--tl,100px) * .6);margin-right:auto}
 /* при настройке стол под карточкой размыт и затемнён, чтобы блоки не мешали читать */
 #wizVeil{position:fixed;inset:0;z-index:30;pointer-events:none;background:rgba(15,15,15,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   -webkit-mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);animation:sheet .4s ease}
@@ -2062,7 +2064,7 @@ const TOUR = [
   {t:'device', side:'R', h:'Проверка', p:'Что-то не так? Загляни сюда. Зелёное - порядок, красное - тут причина.'},
   {t:'home', h:'Сообщить о проблеме', p:'Не помогло? Жми эту кнопку, отчёт прилетит мне.', hl:'menu'}
 ];
-const TOUR_LABELS = {home:'Главная и iPhone', catalog:'Каталог', purchases:'Мои покупки', library:'Библиотека с файлами', device:'Проверка'};
+const TOUR_LABELS = {home:'Поиск и твой iPhone', catalog:'Замаскированные российские приложения', purchases:'Всё, что было на Apple ID', library:'Скачанные файлы - ставишь отсюда на iPhone', device:'Подключение: всё ли в порядке'};
 // пример данных, чтобы на экскурсии блоки не были пустыми (настоящие данные возвращаются после неё)
 const TOUR_FILES = [
   {file:'demo1.ipa', id:'', name:'Т-Банк', version:'7.31.0', minOS:'iOS 15.0+', size:182e6},
@@ -2105,7 +2107,7 @@ function tourToggleSound() {
 function tourLabels() {
   const s = camFor('all').s;
   document.documentElement.style.setProperty('--tl', Math.round(27 / s) + 'px');
-  for (const k in TOUR_LABELS) { const b = $('b-' + k); if (!b.querySelector('.tlabel')) { const d = document.createElement('div'); d.className = 'tlabel'; d.innerHTML = '<span>' + esc(TOUR_LABELS[k]) + '</span><svg viewBox="0 0 60 90"><path pathLength="1" d="M31 4C22 28 39 52 30 84M15 66L30 86L46 66"/></svg>'; b.appendChild(d); } }
+  for (const k in TOUR_LABELS) { const b = $('b-' + k); if (!b.querySelector('.tlabel')) { const d = document.createElement('div'); d.className = 'tlabel' + (k === 'purchases' ? ' r' : k === 'catalog' ? ' l' : ''); d.innerHTML = '<span>' + esc(TOUR_LABELS[k]) + '</span><svg viewBox="0 0 60 90"><path pathLength="1" d="M31 4C22 28 39 52 30 84M15 66L30 86L46 66"/></svg>'; b.appendChild(d); } }
 }
 function tourCamFor(st) {
   if (st.t === 'all' || !st.side) return camFor(st.t);
