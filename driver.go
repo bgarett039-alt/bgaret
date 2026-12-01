@@ -19,9 +19,14 @@ import (
 	"runtime"
 	"strings"
 	"time"
+	"unicode/utf16"
 )
 
 const appleITunesURL = "https://www.apple.com/itunes/download/win64"
+
+// Прямая ссылка на установщик iTunes для Windows с сервера Apple (дал автор): запасная, если общая ссылка не сработала,
+// и подсказка человеку, если драйвер не встал — можно поставить iTunes обычным способом.
+const appleITunesDirectURL = "https://secure-appldnld.apple.com/itunes12/001-80053-20210422-E8A3B28C-A3B2-11EB-BE07-CE1B67FC6302/iTunes64Setup.exe"
 
 func (s *Server) driverCheck(ctx context.Context) Check {
 	g := "Драйвер iPhone"
@@ -117,7 +122,8 @@ func installDriver(c *JobCtl) (string, error) {
 	if runtime.GOOS != "windows" {
 		return "", errors.New("установка драйвера нужна только на Windows")
 	}
-	tmp, err := os.MkdirTemp("", "dimakrohobor-driver-")
+	// установщик Windows спотыкается о русские буквы в пути — работаем в латинской папке
+	tmp, err := os.MkdirTemp(toolBase(os.TempDir()), "dimakrohobor-driver-")
 	if err != nil {
 		return "", err
 	}
@@ -133,6 +139,13 @@ func installDriver(c *JobCtl) (string, error) {
 		return nil
 	}}
 	resp, err := client.Get(appleITunesURL)
+	if err != nil || resp.StatusCode != 200 {
+		if resp != nil {
+			resp.Body.Close()
+		}
+		c.Log("Общая ссылка Apple не сработала — беру прямую")
+		resp, err = client.Get(appleITunesDirectURL)
+	}
 	if err != nil {
 		return "", fmt.Errorf("не получилось скачать с сайта Apple: %v", err)
 	}
@@ -174,8 +187,10 @@ func installDriver(c *JobCtl) (string, error) {
 	// 4. Устанавливаем (Windows сама спросит разрешение администратора)
 	c.Progress(-1, "Устанавливаю драйвер… Подтверди запрос Windows, если он появится")
 	var inst *exec.Cmd
+	msiLog := ""
 	if msi != "" {
-		inst = exec.Command("msiexec", "/i", msi, "/passive", "/norestart")
+		msiLog = filepath.Join(tmp, "install.log")
+		inst = exec.Command("msiexec", "/i", msi, "/passive", "/norestart", "/L*v", msiLog)
 	} else {
 		c.Log("Отдельный драйвер достать не вышло — запускаю полный установщик iTunes")
 		inst = exec.Command(setup)
@@ -183,7 +198,8 @@ func installDriver(c *JobCtl) (string, error) {
 	if err := inst.Run(); err != nil {
 		var ee *exec.ExitError
 		if !(errors.As(err, &ee) && ee.ExitCode() == 3010) { // 3010 — нужна перезагрузка, это успех
-			return "", fmt.Errorf("установка не завершилась (%v). Если отказался от запроса администратора — нажми кнопку ещё раз и подтверди", err)
+			logMSIProblems(c, msiLog)
+			return "", fmt.Errorf("установка не завершилась (%v). Если отказался от запроса администратора — нажми кнопку ещё раз и подтверди. Не помогло — перезагрузи компьютер и поставь iTunes обычным способом (скачать: %s): вместе с ним встанет и драйвер", err, appleITunesDirectURL)
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -223,5 +239,40 @@ func saveBody(resp *http.Response, dst string, c *JobCtl) error {
 		if rerr != nil {
 			return rerr
 		}
+	}
+}
+
+// logMSIProblems кладёт в журнал (а значит, и в отчёт автору) строки подробного журнала установщика с настоящей причиной сбоя.
+func logMSIProblems(c *JobCtl, path string) {
+	if path == "" {
+		return
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	text := string(b)
+	if len(b) >= 2 && b[0] == 0xFF && b[1] == 0xFE { // журнал msiexec — UTF-16
+		u := make([]uint16, 0, len(b)/2)
+		for i := 2; i+1 < len(b); i += 2 {
+			u = append(u, uint16(b[i])|uint16(b[i+1])<<8)
+		}
+		text = string(utf16.Decode(u))
+	}
+	var out []string
+	for _, ln := range strings.Split(text, "\n") {
+		l := strings.ToLower(ln)
+		if strings.Contains(l, "return value 3") || strings.Contains(l, "error ") || strings.Contains(l, "ошибка") || strings.Contains(l, "failed") {
+			out = append(out, strings.TrimSpace(ln))
+		}
+	}
+	if len(out) > 12 {
+		out = out[len(out)-12:]
+	}
+	for _, ln := range out {
+		if len(ln) > 300 {
+			ln = ln[:300]
+		}
+		c.Log("установщик: " + ln)
 	}
 }

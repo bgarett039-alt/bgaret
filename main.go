@@ -883,7 +883,13 @@ func (s *Server) handleFiles(w http.ResponseWriter, r *http.Request) {
 		}
 		files = append(files, fileOut{IPAMeta: m, ID: byFile[e.Name()], Mod: mod})
 	}
-	sort.Slice(files, func(i, j int) bool { return strings.ToLower(files[i].File) < strings.ToLower(files[j].File) })
+	// сверху — недавно скачанное, дальше вниз — всё старее
+	sort.Slice(files, func(i, j int) bool {
+		if files[i].Mod != files[j].Mod {
+			return files[i].Mod > files[j].Mod
+		}
+		return strings.ToLower(files[i].File) < strings.ToLower(files[j].File)
+	})
 	writeJSON(w, map[string]interface{}{"files": files, "dir": s.appsDir(), "default": s.appsDir() == s.defaultAppsDir()})
 }
 

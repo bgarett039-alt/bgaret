@@ -331,7 +331,7 @@ h2{margin:0;font:750 27px/1.15 var(--disp);letter-spacing:-.5px}
 .hb i{width:22px;height:22px;border-radius:50%;background:var(--text);color:var(--desk);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}
 .hb.tgb{background:var(--tg);color:#fff}.hb.tgb:hover{background:var(--tg2)}
 .hb svg{width:17px;height:17px}
-#sres{position:absolute;left:7px;top:56px;width:min(560px,80vw);max-height:min(62vh,560px);overflow-y:auto;padding:8px;border-radius:18px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow);
+#sres{position:absolute;left:7px;top:56px;width:min(560px,80vw);max-height:min(62vh,560px);overflow-y:auto;padding:8px;border-radius:18px;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow);
   transform-origin:top left;animation:drop .22s cubic-bezier(.2,1,.3,1)}
 @keyframes drop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
 #sres .row .icon{width:42px;height:42px;border-radius:10px;font-size:17px}
@@ -493,6 +493,7 @@ body.flying .float,body.flying #sres{backdrop-filter:none;-webkit-backdrop-filte
 .bigstat.ok .d{background:var(--ok);color:#fff}.bigstat.bad .d{background:var(--err);color:#fff}.bigstat.wait .d{background:var(--y);color:var(--ink)}
 .bigstat b{display:block}.bigstat span{display:block;color:var(--muted);font-size:13px}
 body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizard #banners{opacity:0;pointer-events:none}
+body.tour.tourtop #top{opacity:1;pointer-events:none;box-shadow:0 0 0 4px var(--y);border-radius:16px}
 /* при настройке стол под карточкой размыт и затемнён, чтобы блоки не мешали читать */
 #wizVeil{position:fixed;inset:0;z-index:30;pointer-events:none;background:rgba(15,15,15,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   -webkit-mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);animation:sheet .4s ease}
@@ -589,6 +590,7 @@ body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizar
   <button class="me" id="session" onclick="openAccount()"><span class="av" id="accAv">?</span><span class="who"><b id="accName">Проверяю…</b><span id="accMail">Apple ID</span></span></button>
   <div id="navs"></div>
   <button class="nav allbtn" id="allBtn" onclick="showView(S.view==='all'?'home':'all')" title="Весь стол сразу. Клавиши: Esc или 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl"><b>Весь стол</b><span>общий план, нажми на блок</span></span></button>
+  <button class="nav allbtn" id="reportNavBtn" onclick="openReport()" title="Если что-то не работает: программа соберёт отчёт и отправит автору"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4.5M12 17.5v.01"/></svg><span class="lbl"><b>Сообщить о проблеме</b><span>что-то не работает — отправь отчёт</span></span></button>
   <a class="tgline" id="tgLine" target="_blank" rel="noopener" href="https://t.me/krohobortv"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.1 13 1.2 11.5c-1.1-.3-1.1-1.1.2-1.6L20.5 2.6c.9-.3 1.7.2 1.4 1.7z"/></svg>Новые маскировки — в канале</a>
   <div class="mfoot">
     <button class="round" id="themeBtn" onclick="toggleTheme()" title="Светлая или тёмная тема"></button>
@@ -823,17 +825,19 @@ function iconHTML(id, name, opts={}) {
   const src = iconSrc(id, opts.file);
   return `<div class="icon ${opts.lg ? 'lg' : ''}" style="background:${colorOf(name||id)}" ${opts.dot && id ? `data-dot="${esc(id)}"` : ''}>${esc(letterOf(name))}${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ''}${opts.dot && id ? statusDot(id) : ''}${opts.isNew ? '<span class="nb">новое</span>' : ''}</div>`;
 }
+const REGION_NAMES = {us:'США', tr:'Турция', kz:'Казахстан', am:'Армения', ge:'Грузия', uz:'Узбекистан', kg:'Киргизия', az:'Азербайджан', ae:'ОАЭ'};
+const regionsOf = inf => (inf && inf.regions || []).map(c => REGION_NAMES[c] || c.toUpperCase());
 function statusDot(id) {
   if (S.lib[id]) return '<i class="sd lib" title="В твоей библиотеке"></i>';
   const inf = S.info[id]; if (!inf || !inf.known) return '';
-  return inf.inStore ? '<i class="sd live" title="Есть в App Store"></i>' : '<i class="sd gone" title="Удалено из App Store"></i>';
+  return inf.inStore ? '<i class="sd live" title="Есть в App Store"></i>' : `<i class="sd gone" title="${regionsOf(inf).length ? 'Нет в App Store России и Беларуси, но есть в: ' + esc(regionsOf(inf).join(', ')) : 'Нет в App Store России и Беларуси'}"></i>`;
 }
 function statusText(id) {
   if (S.lib[id]) return '<span class="tag">✓ В библиотеке</span>';
   const inf = S.info[id]; if (!inf || !inf.known) return '';
-  return inf.inStore ? '<span class="tag live">Есть в App Store</span>' : `<span class="tag gone">Удалено из App Store</span>${tip('Скачать получится, только если ты ставил это приложение раньше на свой Apple ID')}`;
+  return inf.inStore ? '<span class="tag live">Есть в App Store</span>' : `<span class="tag gone">Нет в App Store России и Беларуси</span>${tip(regionsOf(inf).length ? 'В других странах оно есть: ' + regionsOf(inf).join(', ') + '. Чтобы скачать, войди в Apple ID этой страны. В российском аккаунте получится, только если ты ставил его раньше.' : 'Скачать получится, только если ты ставил это приложение раньше на свой Apple ID')}`;
 }
-const legendHTML = '<span><i style="background:var(--ok)"></i>есть в App Store</span><span><i style="background:var(--y)"></i>удалено из App Store</span><span><i style="background:var(--tg)"></i>в твоей библиотеке</span>';
+const legendHTML = '<span><i style="background:var(--ok)"></i>есть в App Store</span><span><i style="background:var(--y)"></i>нет в App Store России и Беларуси</span><span><i style="background:var(--tg)"></i>в твоей библиотеке</span>';
 async function fillInfo(ids, onProgress) {
   const need = [...new Set(ids)].filter(id => id && !(id in S.info));
   for (let i = 0; i < need.length; i += 100) {
@@ -888,7 +892,7 @@ async function loadStatus() {
     if (s.toolError) S.toolError = s.toolError;
     S.translocated = !!s.translocated;
     S.account = s.account || null;
-    const on = !!(S.account && S.account.loggedIn), who = on ? (S.account.name || hideMail(S.account.email)) : '';
+    const on = !!(S.account && S.account.loggedIn), who = on ? accWho(S.account) : '';
     $('session').classList.toggle('on', on);
     $('accAv').textContent = on ? (who.trim()[0] || '✓').toUpperCase() : '?';
     $('accName').textContent = on ? who : 'Войти в Apple ID';
@@ -908,7 +912,7 @@ function renderBanners() {
   if (changed && pos.home && !wizMode) { layout(); flyTo(camFor(S.view), 500); renderEdges(); }
 }
 function openAccount() {
-  if (S.account && S.account.loggedIn) { $('accTitle').textContent = S.account.name || 'Аккаунт'; $('accInfo').textContent = hideMail(S.account.email) + (S.account.storefront ? ', регион ' + S.account.storefront : ''); openModal('accModal'); }
+  if (S.account && S.account.loggedIn) { $('accTitle').textContent = REC ? 'Твой Apple ID' : (S.account.name || 'Аккаунт'); $('accInfo').textContent = hideMail(S.account.email) + (S.account.storefront ? ', регион ' + S.account.storefront : ''); openModal('accModal'); }
   else showLogin();
 }
 
@@ -925,7 +929,12 @@ function loginFormHTML(p) {
   </form>`;
 }
 // почта Apple ID на экране всегда скрыта звёздочками — можно спокойно делать скриншоты и записывать видео
+// «Режим записи»: прячет имя и почту Apple ID, чтобы их не было видно в видео
+let REC = false; try { REC = localStorage.getItem('rec') === '1'; } catch (e) {}
+const accWho = a => REC ? 'Твой Apple ID' : (a.name || hideMail(a.email));
+function toggleRec() { REC = !REC; try { localStorage.setItem('rec', REC ? '1' : '0'); } catch (e) {} renderAll(); openHelp(); }
 function hideMail(e) {
+  if (REC) return 'почта скрыта';
   e = String(e || ''); const at = e.indexOf('@');
   return at > 0 ? e[0] + '***' + e.slice(at) : (e ? e[0] + '***' : '');
 }
@@ -982,7 +991,7 @@ async function doLogin(e, p) {
     if (r.ok) { $(p + 'Pass').value = ''; await loadStatus(); S.purchases = null; loadSavedPurchases(); if (p === 'm') { closeModal('loginModal'); renderAll(); } else wizNext(); toast('Вход выполнен', S.account && hideMail(S.account.email), {icon:ICON_OK, color:'var(--ok)'}); return; }
     if (r.needCode) { $(p + 'Cred').hidden = true; $(p + 'CodeF').hidden = false; $(p + 'Code').focus(); $(p + 'Msg').innerHTML = '<div class="note">Apple просит код с твоих устройств — введи его, чтобы закончить вход.<br><span style="opacity:.8">Код не пришёл за минуту? Скорее всего, пароль неверный: Apple просит код даже при ошибке в пароле. <a class="lnk" href="#" onclick="event.preventDefault();loginBack(\'' + p + '\')">Проверить пароль</a></span></div>'; btn.textContent = 'Подтвердить'; btn.disabled = false; return; }
     if (r.error === 'cancelled') { $(p + 'Msg').innerHTML = '<div class="note">Вход отменён. Можно нажать «Войти» ещё раз.</div>'; if (!$(p + 'CodeF').hidden) { $(p + 'Code').value = ''; $(p + 'CodeF').hidden = true; $(p + 'Cred').hidden = false; } btn.disabled = false; btn.textContent = 'Войти'; return; }
-    $(p + 'Msg').innerHTML = '<div class="note err">' + esc(r.hint || r.error) + '</div>';
+    $(p + 'Msg').innerHTML = '<div class="note err">' + esc(r.hint || r.error) + '<div style="margin-top:8px"><button type="button" class="btn ghost sm" onclick="openReport()">Не помогло — отправить отчёт автору</button></div></div>';
     // не вышло на шаге с кодом — начинаем вход заново: старый код уже не действует
     if (!$(p + 'CodeF').hidden) { $(p + 'Code').value = ''; $(p + 'CodeF').hidden = true; $(p + 'Cred').hidden = false; btn.disabled = false; btn.textContent = 'Войти заново'; return; }
   } catch (err) { if (tok !== loginTok) return; $(p + 'Msg').innerHTML = '<div class="note err">' + esc(err.message) + '</div>'; }
@@ -1049,7 +1058,7 @@ function renderAll() { renderMenu(); renderHome(); renderCatalog(); renderPurcha
 
 /* ================= Главная и живой iPhone ================= */
 function renderHome() {
-  const name = S.account && S.account.loggedIn ? (S.account.name || '').split(' ')[0] : '';
+  const name = S.account && S.account.loggedIn && !REC ? (S.account.name || '').split(' ')[0] : '';
   const libSize = S.files.reduce((s, f) => s + (f.size||0), 0);
   const second = !driverOK() ? driverCardHTML()
     : `<div class="tgcard"><div class="grow"><b>Новые маскировки — первыми в канале</b><span>И помощь, если что-то не работает</span></div><a href="${esc(S.channel)}" target="_blank" rel="noopener">Подписаться</a></div>`;
@@ -1501,7 +1510,7 @@ function renderDetail(scrollTop) {
   let left = `<div class="dtop">${iconHTML(d.id, d.brand, {lg:true})}<div class="grow"><h2>${esc(d.brand)}</h2><p>${d.store ? 'В App Store: «' + esc(d.store) + '»' : 'Оригинальное приложение'} · ID ${esc(d.id)}</p>${statusText(d.id)}</div><button class="xbtn" onclick="closeDetail()" aria-label="Назад">←</button></div>
     <div class="facts"><div class="fact"><span>В App Store</span><b>${esc(inf.version || '—')}</b></div><div class="fact"><span>Нужна iOS</span><b>${inf.minOS ? esc(inf.minOS) + '+' : '—'}</b></div><div class="fact"><span>Размер</span><b>${fmtSize(inf.size)}</b></div><div class="fact"><span>Твой iPhone</span><b>${dev ? 'iOS ' + esc(dev.ios) : 'нет'}</b></div></div>`;
   if (d.store) left += `<div class="hintbox"><b>Это маскировка.</b> Сервис выпустил приложение под другим названием — «${esc(d.store)}», чтобы его не удалили из App Store. Внутри то же «${esc(d.brand)}».</div>`;
-  else if (inf.known && !inf.inStore) left += `<div class="hintbox"><b>Удалено из App Store.</b> Скачать получится, только если ты ставил его раньше на этот Apple ID.</div>`;
+  else if (inf.known && !inf.inStore) left += `<div class="hintbox"><b>Нет в App Store России и Беларуси.</b> ${regionsOf(inf).length ? 'Зато в других странах оно есть: <b>' + esc(regionsOf(inf).join(', ')) + '</b>. Войди в Apple ID этой страны, и скачать получится. В российском аккаунте — только если ты ставил его раньше.' : 'Скачать получится, только если ты ставил его раньше на этот Apple ID. В других странах мы его не нашли.'}</div>`;
   left += '<div class="scroll">';
   if (d.variants && d.variants.length > 1) left += `<div class="ilabel">Версии в каталоге (${d.variants.length})</div>` + d.variants.map(v => `<div class="opt ${v.id === d.id ? 'on' : ''}" onclick="pickVariant(${js(v.id)})"><span class="radio"></span><div class="grow"><b>${v.store ? '«' + esc(v.store) + '»' : 'Оригинальное приложение'}</b><span>ID ${esc(v.id)}</span></div>${S.lib[v.id] ? '<span class="tag">✓</span>' : ''}</div>`).join('');
   left += `<div class="ilabel">Какую версию скачать</div><div class="opt ${!d.verSel ? 'on' : ''}" onclick="S.detail.verSel='';renderDetail()"><span class="radio"></span><div class="grow"><b>Последняя${inf.version ? ' — ' + esc(inf.version) : ''}</b><span>${inf.minOS ? 'нужна iOS ' + esc(inf.minOS) + '+' : 'рекомендуется'}</span></div>${dev && inf.minOS ? `<span class="compat ${devOK ? 'ok' : 'bad'}">${devOK ? 'подходит' : 'не подойдёт'}</span>` : ''}</div>`;
@@ -1516,6 +1525,9 @@ function renderDetail(scrollTop) {
   const libFresh = libF && (!d.verSel || (label && libF.version === label)) && !(inf.inStore && inf.version && libF.version && verLess(libF.version, inf.version) && !d.verSel);
   const newer = libF && !d.verSel && inf.inStore && inf.version && libF.version && verLess(libF.version, inf.version);
   let side = '<div class="dside"><div id="detJob"></div>';
+  // старую версию поверх новой iPhone не принимает: сначала нужно удалить приложение
+  const older = d.verSel && (!label || !inf.version || verLess(label, inf.version));
+  if (older) side += `<div class="hintbox" style="margin:0;border-color:var(--y)"><b>Ставишь не последнюю версию</b><br>Сначала удали это приложение с iPhone (зажми иконку → «Удалить приложение»), и только потом ставь старую версию. Если оставить новую, iPhone выдаст ошибку. Данные внутри приложения при удалении пропадут, а у Telegram и подобных переписка хранится в облаке. Ещё выключи автообновления: «Настройки → App Store → Обновления приложений», иначе iPhone сам вернёт новую версию.</div>`;
   if (libF) side += `<div class="hintbox" style="margin:0"><b>✓ В библиотеке</b><br>Версия ${esc(libF.version || '?')} · ${fmtSize(libF.size)}${libF.mod ? ' · скачано ' + new Date(libF.mod * 1000).toLocaleDateString('ru-RU') : ''}
       <div style="display:flex;gap:6px;margin-top:8px"><button class="qb" title="Показать в папке" onclick="reveal(${js(libF.file)})">${SVG_FOLDER}</button><button class="qb" title="Удалить из библиотеки" onclick="trashFiles([${js(libF.file)}])">${SVG_TRASH}</button></div></div>`;
   if (libFresh) {
@@ -1953,7 +1965,7 @@ function openHelp(open) {
     <h3 style="font-size:17px;margin-top:14px">Частые вопросы</h3>
     <div class="faq">${FAQ().map(([k, q, a]) => `<details ${open === k ? 'open' : ''}><summary>${esc(q)}</summary><div class="a">${a}</div></details>`).join('')}</div>
     <p style="color:var(--faint);font-size:12.5px;margin:14px 0 0">${$('creditsTxt') ? $('creditsTxt').innerHTML : ''}</p>
-    <div class="acts2" style="justify-content:flex-start"><button class="btn" onclick="closeModal('helpModal');openWizard()">Пройти настройку заново</button><button class="btn ghost" onclick="closeModal('helpModal');showView('device')">Проверить всё</button><button class="btn tg" onclick="closeModal('helpModal');openReport()">Не помогло — написать в чат</button></div>`;
+    <div class="acts2" style="justify-content:flex-start"><button class="btn" onclick="closeModal('helpModal');openTour(false)">Показать экскурсию</button><button class="btn ghost" onclick="closeModal('helpModal');openWizard()">Пройти настройку заново</button><button class="btn ghost" onclick="closeModal('helpModal');showView('device')">Проверить всё</button><button class="btn tg" onclick="closeModal('helpModal');openReport()">Не помогло — написать в чат</button><button class="btn ghost" onclick="toggleRec()" title="Прячет имя и почту Apple ID — удобно для записи видео">Режим записи: ${REC ? 'включён, выключить' : 'скрыть почту и имя'}</button></div>`;
   openModal('helpModal');
 }
 async function openReport() {
@@ -1992,8 +2004,64 @@ async function quitApp() {
   document.body.innerHTML = '<div class="empty" style="padding-top:30vh"><b>Программа закрыта</b>Это окно можно закрыть.</div>'; setTimeout(() => window.close(), 600);
 }
 
+/* ================= экскурсия по столу (до мастера настройки) ================= */
+// Тексты — основа, правятся здесь. t — какой блок показать, hl — что ещё подсветить.
+const TOUR = [
+  {t:'all', h:'Весь стол', p:'Всё в одном месте. Вот что где.'},
+  {t:'home', h:'Поиск', p:'Ищи по названию, как помнишь.', hl:'top'},
+  {t:'catalog', h:'Каталог', p:'То, что удалили или спрятали под другим именем.'},
+  {t:'purchases', h:'Мои покупки', p:'Всё, что ты когда-то качал на этот Apple ID.'},
+  {t:'library', h:'Библиотека', p:'Скачанные файлы. Отсюда ставишь на iPhone.'},
+  {t:'device', h:'Проверка', p:'Не работает? Загляни сюда, часто видно причину.'},
+  {t:'home', h:'Сообщить о проблеме', p:'Не помогло — нажми слева «Сообщить о проблеме», отчёт придёт мне.'}
+];
+// озвучка: необязательные файлы web/tour/1.mp3, 2.mp3 … по номеру шага; нет файлов — кнопки звука нет
+let tourAud = [], tourPlayer = null, tourSound = false;
+try { tourSound = localStorage.getItem('tourSound') === '1'; } catch (e) {}
+async function tourProbe() {
+  tourAud = await Promise.all(TOUR.map((_, i) => fetch('tour/' + (i + 1) + '.mp3', {method:'HEAD'}).then(r => r.ok && /audio|mpeg|octet/i.test(r.headers.get('content-type') || 'audio')).catch(() => false)));
+}
+function tourStopVoice() { if (tourPlayer) { try { tourPlayer.pause(); } catch (e) {} tourPlayer = null; } }
+function tourVoice() {
+  tourStopVoice();
+  if (!S.tour || !tourSound || !tourAud[S.tour.i]) return;
+  tourPlayer = new Audio('tour/' + (S.tour.i + 1) + '.mp3'); tourPlayer.play().catch(() => {});
+}
+function tourToggleSound() {
+  tourSound = !tourSound; try { localStorage.setItem('tourSound', tourSound ? '1' : '0'); } catch (e) {}
+  if (tourSound) tourVoice(); else tourStopVoice(); renderTour();
+}
+async function openTour(first) {
+  S.tour = {i:0, first:!!first}; wizMode = true; document.body.classList.add('wizard', 'tour');
+  $('wiz').hidden = false; $('wizVeil').hidden = false; layout(); renderTour(); focusBlock('all', 0);
+  await tourProbe(); if (S.tour) { renderTour(); tourVoice(); }
+}
+function tourGo(i) {
+  S.tour.i = Math.max(0, Math.min(i, TOUR.length - 1));
+  const st = TOUR[S.tour.i];
+  renderTour(); BL.forEach(b => $('b-' + b).classList.toggle('far', st.t !== 'all' && b !== st.t));
+  flyTo(camFor(st.t), SPEED); tourVoice();
+}
+function tourEnd(setup) {
+  tourStopVoice(); const first = S.tour && S.tour.first;
+  $('wiz').hidden = true; $('wizVeil').hidden = true; S.tour = null; wizMode = false; document.body.classList.remove('wizard', 'tour');
+  saveSetting({tourSeen:true});
+  if (setup && first) { openWizard(); return; }
+  layout(); renderBanners(); renderAll(); showView('home');
+}
+function renderTour() {
+  const t = S.tour; if (!t) return;
+  const st = TOUR[t.i], last = t.i === TOUR.length - 1;
+  document.body.classList.toggle('tourtop', st.hl === 'top');
+  const dots = `<div class="wsteps">${TOUR.map((_, i) => `<i class="${i <= t.i ? 'on' : ''}"></i>`).join('')}</div>`;
+  const snd = tourAud.some(Boolean) ? `<button class="btn ghost sm" onclick="tourToggleSound()" title="Озвучка">${tourSound ? '🔊 Звук включён' : '🔇 Включить звук'}</button>` : '';
+  const back = t.i > 0 ? '<button class="btn ghost" onclick="tourGo(S.tour.i-1)">Назад</button>' : '';
+  const next = last ? `<button class="btn lg" onclick="tourEnd(true)">${t.first ? 'Давай настроим' : 'Понятно'}</button>` : '<button class="btn lg" onclick="tourGo(S.tour.i+1)">Далее</button>';
+  $('wiz').innerHTML = dots + `<h3>${esc(st.h)}</h3><p class="lede">${esc(st.p)}</p><div class="wnav">${back}${snd}<span class="grow"></span>${last ? '' : '<button class="skip" onclick="tourEnd(false)">Пропустить</button>'}${next}</div>`;
+}
+
 /* ================= первый запуск: камера ведёт по столу ================= */
-function wizSteps() { return S.os === 'windows' ? ['hello','driver','login','iphone','done'] : S.os === 'darwin' ? ['hello','login','iphone','done'] : ['hello','usbmux','login','iphone','done']; }
+function wizSteps() { const a = S.os === 'windows' ? ['hello','driver','login','iphone','done'] : S.os === 'darwin' ? ['hello','login','iphone','done'] : ['hello','usbmux','login','iphone','done']; return S.settings.tourSeen ? a.slice(1) : a; }
 function wizTarget() { const st = S.wiz && S.wiz.step; return st === 'hello' ? 'all' : st === 'login' ? 'home' : st === 'done' ? 'catalog' : 'home'; }
 function openWizard() {
   S.wiz = {i:0, step:wizSteps()[0]}; wizMode = true; document.body.classList.add('wizard');
@@ -2031,7 +2099,7 @@ function renderWizard() {
     nav = back + '<span class="grow"></span><button class="btn" onclick="wizNext()">Дальше</button>';
   } else if (w.step === 'login') {
     const on = S.account && S.account.loggedIn;
-    body = `<h3>Вход в Apple ID</h3>` + (on ? `<div class="bigstat ok"><div class="d">✓</div><div><b>${esc(S.account.name || hideMail(S.account.email))}</b><span>${esc(S.account.email)} — вход выполнен</span></div></div>` : loginFormHTML('w'));
+    body = `<h3>Вход в Apple ID</h3>` + (on ? `<div class="bigstat ok"><div class="d">✓</div><div><b>${esc(accWho(S.account))}</b><span>${esc(REC ? 'почта скрыта' : S.account.email)} — вход выполнен</span></div></div>` : loginFormHTML('w'));
     nav = on ? back + '<span class="grow"></span><button class="btn" onclick="wizNext()">Дальше</button>' : back;
   } else if (w.step === 'iphone') {
     const state = !dev ? 'wait' : !dev.trusted ? 'trust' : 'ok';
@@ -2151,10 +2219,10 @@ addEventListener('keydown', e => {
     document.querySelectorAll('.veil.show').forEach(m => m.classList.remove('show')); $('sres').hidden = true; document.body.classList.remove('menu-open');
     if (opened) return;
     if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) { document.activeElement.blur(); return; }
-    if (S.view === 'detail') closeDetail(); else if (!S.wiz) showView(S.view === 'all' ? 'home' : 'all');
+    if (S.view === 'detail') closeDetail(); else if (!S.wiz && !S.tour) showView(S.view === 'all' ? 'home' : 'all');
     return;
   }
-  if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName) || document.querySelector('.veil.show') || S.wiz) return;
+  if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName) || document.querySelector('.veil.show') || S.wiz || S.tour) return;
   const dir = {ArrowRight:'R', ArrowLeft:'L', ArrowUp:'U', ArrowDown:'D'}[e.key];
   if (e.key === '0') { e.preventDefault(); showView(S.view === 'all' ? 'home' : 'all'); return; }
   if (dir && S.view !== 'detail' && NEIGH[S.view] && NEIGH[S.view][dir]) { e.preventDefault(); edgeGo(dir); }
@@ -2174,7 +2242,8 @@ addEventListener('keydown', e => {
   loadSavedPurchases();
   setTimeout(autoCheckUpdate, 6000); setInterval(autoCheckUpdate, 2 * 3600e3);
   renderAll(); pollJobs();
-  if (!S.settings.wizardDone || (S.settings.wizardVer || 0) < 2) openWizard();
+  if (!S.settings.wizardDone || (S.settings.wizardVer || 0) < 2) { if (S.settings.tourSeen) openWizard(); else openTour(true); }
+  else if (!S.settings.tourSeen) openTour(false);
   else setTimeout(() => showView('home'), 350);
 })();
 </script>

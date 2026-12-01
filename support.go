@@ -232,6 +232,7 @@ var hints = []hint{
 	{regexp.MustCompile(`(?i)timeout|resolve host|could not connect to server|failure when receiving|connection (reset|refused)|network`), "Не получилось связаться с серверами Apple. Проверь интернет, отключи VPN или прокси и попробуй ещё раз."},
 	{regexp.MustCompile(`(?i)usbmuxd|AppleMobileDevice|lockdownd`), "Компьютер не видит iPhone. На Windows поставь iTunes или «Устройства Apple» из Microsoft Store, переподключи кабель, разблокируй телефон и нажми «Доверять»."},
 	{regexp.MustCompile(`(?i)PackageExtractionFailed|not enough space|disk.?full`), "На iPhone не хватает памяти. Освободи место и попробуй ещё раз."},
+	{regexp.MustCompile(`(?i)downgrad|newer version|higher version|already installed|MIInstallerErrorDomain`), "На iPhone уже стоит более новая версия этого приложения, а старую поверх неё iPhone не принимает. Удали приложение с iPhone (зажми иконку → «Удалить приложение»; данные внутри пропадут) и установи нужную версию заново."},
 	{regexp.MustCompile(`(?i)APIInternalError|IXErrorDomain`), "Удали это приложение с iPhone, перезагрузи телефон и установи заново."},
 	{regexp.MustCompile(`(?i)MinimumOSVersion|DeviceOSVersionTooLow|requires a newer version of iOS`), "Эта версия приложения не подходит для твоей iOS. Скачай более старую версию через кнопку «Версии»."},
 	{regexp.MustCompile(`(?i)sinf`), "В файле нет подписи Apple. Скачай приложение заново через программу."},
@@ -250,15 +251,17 @@ func friendly(raw string) string {
 // ---------- App Store: поиск и статус ----------
 
 type appInfo struct {
-	MinOS     string `json:"m,omitempty"`
-	Size      int64  `json:"s,omitempty"`
-	Version   string `json:"v,omitempty"`
-	Icon      string `json:"i,omitempty"`
-	InStore   bool   `json:"st,omitempty"`
-	Checked   bool   `json:"c,omitempty"`
-	CheckedAt int64  `json:"t,omitempty"`
-	Name      string `json:"n,omitempty"`
-	BundleID  string `json:"b,omitempty"`
+	MinOS     string   `json:"m,omitempty"`
+	Size      int64    `json:"s,omitempty"`
+	Version   string   `json:"v,omitempty"`
+	Icon      string   `json:"i,omitempty"`
+	InStore   bool     `json:"st,omitempty"`
+	Checked   bool     `json:"c,omitempty"`
+	CheckedAt int64    `json:"t,omitempty"`
+	Name      string   `json:"n,omitempty"`
+	BundleID  string   `json:"b,omitempty"`
+	Regions   []string `json:"rg,omitempty"` // где ещё есть в App Store (коды стран), кроме России и Беларуси
+	RegDone   bool     `json:"rd,omitempty"` // регионы уже проверены
 }
 
 // infoCache — сведения из App Store; хранится на диске, чтобы иконки и данные не пропадали,
@@ -403,12 +406,13 @@ func storeSearch(ctx context.Context, term string) []StoreApp {
 }
 
 type IconInfo struct {
-	MinOS   string `json:"minOS,omitempty"`   // минимальная iOS текущей версии в App Store
-	Size    int64  `json:"size,omitempty"`    // размер текущей версии
-	Version string `json:"version,omitempty"` // номер текущей версии
-	Icon    string `json:"icon"`
-	InStore bool   `json:"inStore"`
-	Known   bool   `json:"known"` // false — не удалось спросить Apple
+	MinOS   string   `json:"minOS,omitempty"`   // минимальная iOS текущей версии в App Store
+	Size    int64    `json:"size,omitempty"`    // размер текущей версии
+	Version string   `json:"version,omitempty"` // номер текущей версии
+	Icon    string   `json:"icon"`
+	InStore bool     `json:"inStore"`
+	Regions []string `json:"regions,omitempty"` // в каких других App Store приложение есть (us, tr, kz…)
+	Known   bool     `json:"known"`             // false — не удалось спросить Apple
 }
 
 // lookupInfo — иконка и статус «есть в российском/белорусском App Store» для списка ID.
@@ -418,7 +422,7 @@ var statusCountries = []string{"ru", "by"}
 var extraCountries = []string{"kz", "am", "ge", "uz", "kg", "az", "tr", "ae", "us"}
 
 func infoOut(v appInfo) IconInfo {
-	return IconInfo{Icon: v.Icon, InStore: v.InStore, Known: v.Checked, MinOS: v.MinOS, Size: v.Size, Version: v.Version}
+	return IconInfo{Icon: v.Icon, InStore: v.InStore, Regions: v.Regions, Known: v.Checked, MinOS: v.MinOS, Size: v.Size, Version: v.Version}
 }
 
 // lookupInfo — иконка, версия, минимальная iOS и статус «есть в App Store» для списка ID.
@@ -429,7 +433,7 @@ func lookupInfo(ctx context.Context, ids []string) map[string]IconInfo {
 	infoCache.Lock()
 	for _, id := range ids {
 		v, ok := infoCache.m[id]
-		if ok && v.Checked && now-v.CheckedAt < 24*3600 {
+		if ok && v.Checked && v.RegDone && now-v.CheckedAt < 24*3600 {
 			res[id] = infoOut(v)
 		} else {
 			need = append(need, id)
@@ -459,6 +463,11 @@ func lookupInfo(ctx context.Context, ids []string) map[string]IconInfo {
 				if seen && prev.MinOS != "" { // данные из первого найденного магазина важнее
 					v.MinOS, v.Size, v.Version, v.Icon = prev.MinOS, prev.Size, prev.Version, firstNonEmpty(prev.Icon, v.Icon)
 				}
+				if !status {
+					v.Regions = append(append([]string{}, prev.Regions...), cc)
+				} else {
+					v.Regions = prev.Regions
+				}
 				found[id] = v
 			}
 		}
@@ -475,8 +484,15 @@ func lookupInfo(ctx context.Context, ids []string) map[string]IconInfo {
 	for _, cc := range statusCountries {
 		ask(cc, rest(), true)
 	}
+	// остальные страны: спрашиваем про всё, чего нет в России и Беларуси, — и ради иконки, и чтобы знать, где оно ещё есть
 	for _, cc := range extraCountries {
-		if r := rest(); len(r) > 0 && ctx.Err() == nil {
+		var r []string
+		for _, id := range need {
+			if f, ok := found[id]; !ok || !f.InStore {
+				r = append(r, id)
+			}
+		}
+		if len(r) > 0 && ctx.Err() == nil {
 			ask(cc, r, false)
 		}
 	}
@@ -496,7 +512,7 @@ func lookupInfo(ctx context.Context, ids []string) map[string]IconInfo {
 			res[id] = IconInfo{Icon: firstNonEmpty(v.Icon, old.Icon)} // статус неизвестен, не сохраняем
 			continue
 		}
-		v.Checked, v.CheckedAt = true, now
+		v.Checked, v.CheckedAt, v.RegDone = true, now, true
 		infoCache.m[id] = v
 		infoCache.dirty = true
 		res[id] = infoOut(v)

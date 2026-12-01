@@ -355,7 +355,12 @@ func (t *Tools) Login(ctx context.Context, email, password, code string) LoginRe
 				if strings.Contains(low, "two-factor") || strings.Contains(low, "auth-code") || strings.Contains(low, "2fa") {
 					return LoginResult{NeedCode: true}
 				}
-				return LoginResult{Error: lastLines(filterErrLines(d), 3), Hint: ""}
+				// Apple иногда пишет причину только в customerMessage («Your account is disabled») — берём её, иначе будет «неизвестная ошибка»
+				msg := filterErrLines(d)
+				if strings.TrimSpace(msg) == "" && cm != "" {
+					msg = cm
+				}
+				return LoginResult{Error: lastLines(msg, 3), Hint: ""}
 			}
 			// этот ipatool не знает --debug — входим обычным способом
 		}
