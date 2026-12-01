@@ -498,23 +498,41 @@ body.flying .float,body.flying #sres{backdrop-filter:none;-webkit-backdrop-filte
 .bigstat.ok .d{background:var(--ok);color:#fff}.bigstat.bad .d{background:var(--err);color:#fff}.bigstat.wait .d{background:var(--y);color:var(--ink)}
 .bigstat b{display:block}.bigstat span{display:block;color:var(--muted);font-size:13px}
 body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizard #banners{opacity:0;pointer-events:none}
+@font-face{font-family:Caveat;src:url(fonts/caveat.ttf) format("truetype");font-weight:400 700;font-display:swap}
 @media (min-width:981px){
-  body.tour #wiz{left:max(20px,calc(50% - 380px));width:min(760px,calc(100vw - 40px));bottom:calc(24px + var(--cut,0px));padding:22px 28px}
-  body.tour #wiz h3{font-size:30px}
-  body.tour #wiz .lede{font-size:16px}
+  body.tour #wiz{left:max(20px,calc(50% - 330px));width:min(660px,calc(100vw - 40px));bottom:calc(20px + var(--cut,0px));padding:16px 22px 18px}
 }
-.tbadge{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:12.5px;color:var(--muted)}
+body.tour #wizVeil{display:none}
+.tbadge{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
 .tbadge b{background:var(--y);color:#232323;border-radius:8px;padding:3px 9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;font-size:11.5px}
-body.tour #wizVeil{-webkit-mask-image:linear-gradient(0deg,#000 0,#000 120px,transparent 340px);mask-image:linear-gradient(0deg,#000 0,#000 120px,transparent 340px);background:rgba(15,15,15,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-body.tour.tourtop #wizVeil,body.tour.tourmenu #wizVeil{-webkit-mask-image:none;mask-image:none;background:rgba(8,8,8,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-body.tour .block.far .panel,body.tour .block.far .phone{opacity:.3}
+body.tour #wiz .wsteps{margin-bottom:12px}
+body.tour #wiz .wnav{margin-top:0}
+/* затемняем всё, кроме того, что показываем: остальные окна гаснут, нужное светится */
+body.tour .block{transition:filter .6s ease}
+body.tour .block.far{filter:brightness(.13) saturate(.5)}
+body.tour .block:not(.far) .panel{box-shadow:0 0 0 2px rgba(255,200,0,.5),0 0 90px rgba(255,200,0,.2),var(--shadow)}
+body.tour.tourall .block:not(.far) .panel{box-shadow:var(--shadow)}
 body.tour.tourtop #top,body.tour.tourmenu #menu{opacity:1;z-index:36;pointer-events:none;transform:none}
-body.tour.tourtop #top{box-shadow:0 0 0 4px var(--y),0 0 60px rgba(255,200,0,.35);border-radius:20px}
+body.tour.tourtop #top{box-shadow:0 0 0 3px var(--y),0 0 60px rgba(255,200,0,.35);border-radius:20px}
 body.tour.tourmenu #reportNavBtn{box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255,200,0,.4);border-radius:14px}
+/* рукописные подписи */
+.hand{font-family:Caveat,"Segoe Print","Bradley Hand",cursive;font-weight:700;color:#fff}
+#tnote{position:fixed;z-index:34;pointer-events:none;display:none;color:#fff}
+#tnote.show{display:block}
+#tnote::before{content:"";position:absolute;inset:-50px -60px;background:radial-gradient(closest-side,rgba(10,10,10,.8),rgba(10,10,10,.5) 60%,transparent);z-index:-1}
+#tnote .th{font:700 58px/1 Caveat,"Segoe Print","Bradley Hand",cursive;margin:0 0 10px;opacity:0;animation:tfade .5s .15s ease forwards;text-shadow:0 2px 20px rgba(0,0,0,.6)}
+#tnote .tp{font:600 31px/1.12 Caveat,"Segoe Print","Bradley Hand",cursive;opacity:0;animation:tfade .6s .5s ease forwards;color:#f0f0f0;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnote svg{position:absolute;overflow:visible}
+#tnote svg path,.tlabel svg path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:tdraw .8s .1s ease forwards}
+#tnote .ul{position:absolute;left:0;top:62px;width:260px;height:14px;overflow:visible}
+#tnote .ul path{stroke:var(--y);animation-delay:.45s}
+@keyframes tdraw{to{stroke-dashoffset:0}}
+@keyframes tfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .tlabel{display:none;position:absolute;left:0;right:0;top:calc(var(--tl,100px) * -1.75);text-align:center;color:#fff;pointer-events:none;z-index:5}
-.tlabel span{display:inline-block;font:800 var(--tl,100px)/1.1 var(--disp);letter-spacing:-.02em;text-shadow:0 4px 30px rgba(0,0,0,.6);white-space:nowrap}
-.tlabel i{display:block;margin:calc(var(--tl,100px) * .12) auto 0;width:calc(var(--tl,100px) * .09);height:calc(var(--tl,100px) * .38);background:#fff;border-radius:99px;opacity:.85}
-body.tourall .tlabel{display:block;animation:sheet .8s ease both}
+.tlabel span{display:inline-block;font:700 calc(var(--tl,100px) * 1.15)/1 Caveat,"Segoe Print","Bradley Hand",cursive;text-shadow:0 4px 30px rgba(0,0,0,.7);white-space:nowrap}
+.tlabel svg{display:block;margin:calc(var(--tl,100px) * .04) auto 0;height:calc(var(--tl,100px) * .5);width:auto;overflow:visible}
+.tlabel svg path{stroke-width:5}
+body.tourall .tlabel{display:block}
 /* при настройке стол под карточкой размыт и затемнён, чтобы блоки не мешали читать */
 #wizVeil{position:fixed;inset:0;z-index:30;pointer-events:none;background:rgba(15,15,15,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   -webkit-mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);animation:sheet .4s ease}
@@ -629,6 +647,7 @@ body.tourall .tlabel{display:block;animation:sheet .8s ease both}
 <div class="float" id="toast" onclick="this.classList.remove('show')"><div class="ti" id="tIco"></div><div style="flex:1;min-width:0"><b id="tT"></b><span id="tS"></span><div class="tl"><i></i></div></div></div>
 <div id="wizVeil" hidden></div>
 <div class="float" id="wiz" hidden></div>
+<div id="tnote"></div>
 <div class="float" id="tipPop" hidden></div>
 <div class="drop" id="drop"><div>Отпусти, чтобы добавить IPA в библиотеку</div></div>
 
@@ -736,7 +755,7 @@ function safeArea() {
   let left = W > 980 ? 352 : 20, right = W > 980 ? 72 : 20;
   if (wizMode) { left = W > 980 ? 480 : 20; right = 20; }
   if (S.tour) { left = 20; right = 20; }
-  const bottom = S.tour ? (W <= 980 ? 300 : 270) : wizMode && W <= 980 ? 300 : (wizMode ? 24 : 72);
+  const bottom = S.tour ? (W <= 980 ? 300 : 150) : wizMode && W <= 980 ? 300 : (wizMode ? 24 : 72);
   const top = (wizMode ? 84 : 132) + (wizMode ? 0 : ($('banners').offsetHeight ? $('banners').offsetHeight + 12 : 0));
   return {x:left, y:top, w:Math.max(320, W - left - right), h:Math.max(300, H - top - bottom)};
 }
@@ -2035,13 +2054,13 @@ async function quitApp() {
 /* ================= экскурсия по столу (до мастера настройки) ================= */
 // Тексты — основа, правятся здесь. t — какой блок показать, hl — что подсветить на тёмном фоне (top — поиск, menu — кнопка в меню).
 const TOUR = [
-  {t:'all', h:'Как тут всё устроено', p:'Всё в одном месте. Вот что где.'},
-  {t:'home', h:'Поиск', p:'Ищи по названию, как помнишь.', hl:'top'},
-  {t:'catalog', h:'Каталог', p:'То, что удалили или спрятали под другим именем.'},
-  {t:'purchases', h:'Мои покупки', p:'Всё, что ты когда-то качал на этот Apple ID.'},
-  {t:'library', h:'Библиотека', p:'Скачанные файлы. Отсюда ставишь на iPhone.'},
-  {t:'device', h:'Проверка', p:'Не работает? Загляни сюда. Зелёное — всё в порядке, красное — тут причина.'},
-  {t:'home', h:'Сообщить о проблеме', p:'Не помогло — нажми слева «Сообщить о проблеме», отчёт придёт мне.', hl:'menu'}
+  {t:'all', h:'Привет!', p:'Это моя программа. Всё лежит на одном столе, сейчас покажу, что где. ⚡'},
+  {t:'home', h:'Поиск', p:'Пиши название, как помнишь. Опечатки прощаю.', hl:'top'},
+  {t:'catalog', side:'L', h:'Каталог', p:'Российские приложения. Видно, есть ли оно ещё в App Store или уже удалили.'},
+  {t:'purchases', side:'R', h:'Мои покупки', p:'Вся история твоего Apple ID. Если приложение хоть раз было у тебя, его можно вернуть.'},
+  {t:'library', side:'R', h:'Библиотека', p:'Скачанные файлы. Лежат у тебя, ставь на iPhone, когда нужно.'},
+  {t:'device', side:'R', h:'Проверка', p:'Что-то не так? Загляни сюда. Зелёное - порядок, красное - тут причина.'},
+  {t:'home', h:'Сообщить о проблеме', p:'Не помогло? Жми эту кнопку, отчёт прилетит мне.', hl:'menu'}
 ];
 const TOUR_LABELS = {home:'Главная и iPhone', catalog:'Каталог', purchases:'Мои покупки', library:'Библиотека с файлами', device:'Проверка'};
 // пример данных, чтобы на экскурсии блоки не были пустыми (настоящие данные возвращаются после неё)
@@ -2086,25 +2105,57 @@ function tourToggleSound() {
 function tourLabels() {
   const s = camFor('all').s;
   document.documentElement.style.setProperty('--tl', Math.round(27 / s) + 'px');
-  for (const k in TOUR_LABELS) { const b = $('b-' + k); if (!b.querySelector('.tlabel')) { const d = document.createElement('div'); d.className = 'tlabel'; d.innerHTML = '<span>' + esc(TOUR_LABELS[k]) + '</span><i></i>'; b.appendChild(d); } }
+  for (const k in TOUR_LABELS) { const b = $('b-' + k); if (!b.querySelector('.tlabel')) { const d = document.createElement('div'); d.className = 'tlabel'; d.innerHTML = '<span>' + esc(TOUR_LABELS[k]) + '</span><svg viewBox="0 0 60 90"><path pathLength="1" d="M31 4C22 28 39 52 30 84M15 66L30 86L46 66"/></svg>'; b.appendChild(d); } }
+}
+function tourCamFor(st) {
+  if (st.t === 'all' || !st.side) return camFor(st.t);
+  const b = pos[st.t], a = safeArea(), N = 540;
+  const k = Math.min(1, (a.w - N) / b.w, a.h / (b.h + 30));
+  const start = a.x + (a.w - (b.w * k + N)) / 2, bx = st.side === 'R' ? start : start + N;
+  return {s:k, x:bx - b.x * k, y:a.y + a.h / 2 - (b.y + b.h / 2) * k};
+}
+let tourTimer = null;
+const ARROW = {
+  L:'M118 40C88 6 40 6 6 34M6 34L24 36M6 34L16 18',   // стрелка влево
+  R:'M6 40C36 6 84 6 118 34M118 34L100 36M118 34L108 18', // вправо
+  U:'M34 118C4 88 4 40 34 6M34 6L16 22M34 6L50 20'       // вверх
+};
+function tourPlace() {
+  const t = S.tour; if (!t) return;
+  const st = TOUR[t.i], n = $('tnote');
+  let left = 0, top = 0, dir = '', w = 400;
+  if (st.t === 'all') { left = 36; top = 60; w = 280; }
+  else if (st.hl === 'top') { const r = $('top').getBoundingClientRect(); left = r.left + 80; top = r.bottom + 120; dir = 'U'; }
+  else if (st.hl === 'menu') { const r = $('reportNavBtn').getBoundingClientRect(); left = r.right + 150; top = Math.max(90, r.top - 300); dir = 'D'; }
+  else { const r = $('b-' + st.t).getBoundingClientRect(); dir = st.side === 'R' ? 'L' : 'R';
+    left = st.side === 'R' ? r.right + 150 : r.left - 150 - w; top = Math.max(100, Math.min(r.top + 40, innerHeight - 330)); }
+  left = Math.max(16, Math.min(left, innerWidth - w - 16));
+  const arrow = dir === 'D' ? `<svg style="left:-140px;top:20px;width:130px;height:270px" viewBox="0 0 130 270"><path pathLength="1" d="M124 10C60 40 10 150 8 262M8 262L2 238M8 262L30 246"/></svg>` : dir ? `<svg style="${dir === 'U' ? 'left:-60px;top:-110px' : dir === 'L' ? 'left:-135px;top:6px' : 'right:-135px;top:6px'};width:${dir === 'U' ? 70 : 125}px;height:${dir === 'U' ? 125 : 50}px" viewBox="0 0 ${dir === 'U' ? '70 125' : '125 50'}"><path pathLength="1" d="${ARROW[dir === 'L' ? 'L' : dir === 'R' ? 'R' : 'U']}"/></svg>` : '';
+  n.style.cssText = `left:${left}px;top:${top}px;width:${w}px`;
+  n.innerHTML = arrow + `<div class="th">${esc(st.h)}</div><svg class="ul" viewBox="0 0 260 14"><path pathLength="1" d="M2 9C50 2 100 13 150 6S230 4 258 8"/></svg><div class="tp">${esc(st.p)}</div>`;
+  n.classList.remove('show'); void n.offsetWidth; n.classList.add('show');
 }
 async function openTour(first) {
   S.tour = {i:0, first:!!first}; wizMode = true; document.body.classList.add('wizard', 'tour');
-  tourDemoOn(); $('wiz').hidden = false; $('wizVeil').hidden = false; layout(); tourLabels(); renderTour();
+  tourDemoOn(); $('wiz').hidden = false; layout(); tourLabels(); renderTour();
+  try { await document.fonts.load('700 40px Caveat', 'Привет'); } catch (e) {}
   // красивый пролёт: начинаем близко, у главной, и отъезжаем на весь стол
   BL.forEach(b => $('b-' + b).classList.remove('far'));
   cam = camFor('home'); cam.s *= 1.15; apply(); flyTo(camFor('all'), 2200);
+  clearTimeout(tourTimer); tourTimer = setTimeout(tourPlace, 1700);
   await tourProbe(); if (S.tour) { renderTour(); tourVoice(); }
 }
 function tourGo(i) {
   S.tour.i = Math.max(0, Math.min(i, TOUR.length - 1));
   const st = TOUR[S.tour.i];
-  renderTour(); BL.forEach(b => $('b-' + b).classList.toggle('far', st.t !== 'all' && b !== st.t));
-  flyTo(camFor(st.t), SPEED); tourVoice();
+  $('tnote').classList.remove('show'); clearTimeout(tourTimer);
+  renderTour(); BL.forEach(b => $('b-' + b).classList.toggle('far', st.t !== 'all' && (!!st.hl || b !== st.t)));
+  flyTo(tourCamFor(st), SPEED); tourVoice();
+  tourTimer = setTimeout(tourPlace, SPEED * 0.85);
 }
 function tourEnd(setup) {
-  tourStopVoice(); const first = S.tour && S.tour.first;
-  tourDemoOff(); $('wiz').hidden = true; $('wizVeil').hidden = true; S.tour = null; wizMode = false;
+  tourStopVoice(); clearTimeout(tourTimer); const first = S.tour && S.tour.first;
+  tourDemoOff(); $('wiz').hidden = true; $('tnote').classList.remove('show'); S.tour = null; wizMode = false;
   document.body.classList.remove('wizard', 'tour', 'tourall', 'tourtop', 'tourmenu');
   saveSetting({tourSeen:true});
   loadLib(); loadSavedPurchases(); pollDevices();
@@ -2120,8 +2171,8 @@ function renderTour() {
   const dots = `<div class="wsteps">${TOUR.map((_, i) => `<i class="${i <= t.i ? 'on' : ''}"></i>`).join('')}</div>`;
   const snd = tourAud.some(Boolean) ? `<button class="btn ghost sm" onclick="tourToggleSound()" title="Озвучка">${tourSound ? '🔊 Звук включён' : '🔇 Включить звук'}</button>` : '';
   const back = t.i > 0 ? '<button class="btn ghost" onclick="tourGo(S.tour.i-1)">Назад</button>' : '';
-  const next = last ? `<button class="btn lg" onclick="tourEnd(true)">${t.first ? 'Давай настроим' : 'Понятно'}</button>` : '<button class="btn lg" onclick="tourGo(S.tour.i+1)">Далее</button>';
-  $('wiz').innerHTML = `<div class="tbadge"><b>Инструкция</b><span>шаг ${t.i + 1} из ${TOUR.length}</span></div>` + dots + `<h3>${esc(st.h)}</h3><p class="lede">${esc(st.p)}</p><div class="wnav">${back}${snd}<span class="grow"></span><button class="skip" onclick="tourEnd(false)">${last ? '' : 'Пропустить'}</button>${next}</div>`;
+  const next = last ? `<button class="btn lg" onclick="tourEnd(true)">${t.first ? 'Погнали настраивать' : 'Понятно'}</button>` : '<button class="btn lg" onclick="tourGo(S.tour.i+1)">Далее</button>';
+  $('wiz').innerHTML = `<div class="tbadge"><b>Инструкция</b><span>шаг ${t.i + 1} из ${TOUR.length}</span></div>` + dots + `<div class="wnav">${back}${snd}<span class="grow"></span>${last ? '' : '<button class="skip" onclick="tourEnd(false)">Пропустить</button>'}${next}</div>`;
 }
 
 /* ================= первый запуск: камера ведёт по столу ================= */
