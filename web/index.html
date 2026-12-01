@@ -299,6 +299,11 @@ h2{margin:0;font:750 27px/1.15 var(--disp);letter-spacing:-.5px}
 .nav b{display:block;font-size:15.5px;font-weight:650;line-height:1.2}
 .nav .lbl span{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav:hover{background:var(--hover)}
+#reportNavBtn{background:rgba(251,189,3,.13);color:#e8a800}
+#reportNavBtn .lbl span{color:#e8a800;opacity:.8}
+#reportNavBtn:hover{background:rgba(251,189,3,.22)}
+:root[data-theme=light] #reportNavBtn{background:rgba(251,189,3,.2);color:#9a6a00}
+:root[data-theme=light] #reportNavBtn .lbl span{color:#9a6a00}
 .nav.on{background:var(--y);color:var(--ink)}
 .nav.on .lbl span{color:var(--ink);opacity:.65}
 .nav .cnt{margin-left:auto;font-size:11.5px;font-weight:750;background:var(--card2);border-radius:999px;padding:1px 8px;color:var(--text)}
@@ -493,7 +498,23 @@ body.flying .float,body.flying #sres{backdrop-filter:none;-webkit-backdrop-filte
 .bigstat.ok .d{background:var(--ok);color:#fff}.bigstat.bad .d{background:var(--err);color:#fff}.bigstat.wait .d{background:var(--y);color:var(--ink)}
 .bigstat b{display:block}.bigstat span{display:block;color:var(--muted);font-size:13px}
 body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizard #banners{opacity:0;pointer-events:none}
-body.tour.tourtop #top{opacity:1;pointer-events:none;box-shadow:0 0 0 4px var(--y);border-radius:16px}
+@media (min-width:981px){
+  body.tour #wiz{left:max(20px,calc(50% - 380px));width:min(760px,calc(100vw - 40px));bottom:calc(24px + var(--cut,0px));padding:22px 28px}
+  body.tour #wiz h3{font-size:30px}
+  body.tour #wiz .lede{font-size:16px}
+}
+.tbadge{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:12.5px;color:var(--muted)}
+.tbadge b{background:var(--y);color:#232323;border-radius:8px;padding:3px 9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;font-size:11.5px}
+body.tour #wizVeil{-webkit-mask-image:linear-gradient(0deg,#000 0,#000 120px,transparent 340px);mask-image:linear-gradient(0deg,#000 0,#000 120px,transparent 340px);background:rgba(15,15,15,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+body.tour.tourtop #wizVeil,body.tour.tourmenu #wizVeil{-webkit-mask-image:none;mask-image:none;background:rgba(8,8,8,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body.tour .block.far .panel,body.tour .block.far .phone{opacity:.3}
+body.tour.tourtop #top,body.tour.tourmenu #menu{opacity:1;z-index:36;pointer-events:none;transform:none}
+body.tour.tourtop #top{box-shadow:0 0 0 4px var(--y),0 0 60px rgba(255,200,0,.35);border-radius:20px}
+body.tour.tourmenu #reportNavBtn{box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255,200,0,.4);border-radius:14px}
+.tlabel{display:none;position:absolute;left:0;right:0;top:calc(var(--tl,100px) * -1.75);text-align:center;color:#fff;pointer-events:none;z-index:5}
+.tlabel span{display:inline-block;font:800 var(--tl,100px)/1.1 var(--disp);letter-spacing:-.02em;text-shadow:0 4px 30px rgba(0,0,0,.6);white-space:nowrap}
+.tlabel i{display:block;margin:calc(var(--tl,100px) * .12) auto 0;width:calc(var(--tl,100px) * .09);height:calc(var(--tl,100px) * .38);background:#fff;border-radius:99px;opacity:.85}
+body.tourall .tlabel{display:block;animation:sheet .8s ease both}
 /* при настройке стол под карточкой размыт и затемнён, чтобы блоки не мешали читать */
 #wizVeil{position:fixed;inset:0;z-index:30;pointer-events:none;background:rgba(15,15,15,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   -webkit-mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);animation:sheet .4s ease}
@@ -590,7 +611,7 @@ body.tour.tourtop #top{opacity:1;pointer-events:none;box-shadow:0 0 0 4px var(--
   <button class="me" id="session" onclick="openAccount()"><span class="av" id="accAv">?</span><span class="who"><b id="accName">Проверяю…</b><span id="accMail">Apple ID</span></span></button>
   <div id="navs"></div>
   <button class="nav allbtn" id="allBtn" onclick="showView(S.view==='all'?'home':'all')" title="Весь стол сразу. Клавиши: Esc или 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl"><b>Весь стол</b><span>общий план, нажми на блок</span></span></button>
-  <button class="nav allbtn" id="reportNavBtn" onclick="openReport()" title="Если что-то не работает: программа соберёт отчёт и отправит автору"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4.5M12 17.5v.01"/></svg><span class="lbl"><b>Сообщить о проблеме</b><span>что-то не работает — отправь отчёт</span></span></button>
+  <button class="nav allbtn" id="reportNavBtn" onclick="openReport()" title="Если что-то не работает: программа соберёт отчёт и отправит автору"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4.5M12 17.5v.01"/></svg><span class="lbl"><b>Сообщить о проблеме</b><span>что-то не работает</span></span></button>
   <a class="tgline" id="tgLine" target="_blank" rel="noopener" href="https://t.me/krohobortv"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.1 13 1.2 11.5c-1.1-.3-1.1-1.1.2-1.6L20.5 2.6c.9-.3 1.7.2 1.4 1.7z"/></svg>Новые маскировки — в канале</a>
   <div class="mfoot">
     <button class="round" id="themeBtn" onclick="toggleTheme()" title="Светлая или тёмная тема"></button>
@@ -714,7 +735,8 @@ function safeArea() {
   const W = innerWidth, H = innerHeight - cutPx;
   let left = W > 980 ? 352 : 20, right = W > 980 ? 72 : 20;
   if (wizMode) { left = W > 980 ? 480 : 20; right = 20; }
-  const bottom = wizMode && W <= 980 ? 300 : (wizMode ? 24 : 72);
+  if (S.tour) { left = 20; right = 20; }
+  const bottom = S.tour ? (W <= 980 ? 300 : 270) : wizMode && W <= 980 ? 300 : (wizMode ? 24 : 72);
   const top = (wizMode ? 84 : 132) + (wizMode ? 0 : ($('banners').offsetHeight ? $('banners').offsetHeight + 12 : 0));
   return {x:left, y:top, w:Math.max(320, W - left - right), h:Math.max(300, H - top - bottom)};
 }
@@ -839,6 +861,7 @@ function statusText(id) {
 }
 const legendHTML = '<span><i style="background:var(--ok)"></i>есть в App Store</span><span><i style="background:var(--y)"></i>нет в App Store России и Беларуси</span><span><i style="background:var(--tg)"></i>в твоей библиотеке</span>';
 async function fillInfo(ids, onProgress) {
+  if (S.tour) return;
   const need = [...new Set(ids)].filter(id => id && !(id in S.info));
   for (let i = 0; i < need.length; i += 100) {
     const part = need.slice(i, i+100);
@@ -848,6 +871,7 @@ async function fillInfo(ids, onProgress) {
   }
 }
 async function loadLib() {
+  if (S.tour) return;
   try { S.lib = (await api('/api/library-ids')).ids || {}; } catch (e) {}
   try { const r = await api('/api/files'); S.files = r.files || []; S.libDir = r.dir || ''; S.libDirDefault = r.default !== false; } catch (e) {}
 }
@@ -1104,6 +1128,7 @@ function renderPhone() {
 }
 let lastDevState = null;
 async function pollDevices() {
+  if (S.tour) return;
   try { S.devices = (await api('/api/devices')).devices || []; } catch (e) { S.devices = []; }
   const d = S.devices[0], st = !d ? 'none' : d.trusted ? 'ok' : 'trust';
   if (lastDevState !== null && st !== lastDevState) {
@@ -1334,6 +1359,7 @@ function savePurchases() {
   api('/api/purchases-saved', {json:{mode:S.purchMode, apps:S.purchases}}).catch(() => {});
 }
 async function loadSavedPurchases() {
+  if (S.tour) return;
   if (!S.account || !S.account.loggedIn || S.purchasesLoading) return;
   try {
     const r = await api('/api/purchases-saved');
@@ -1458,6 +1484,7 @@ function renderLibrary() {
 /* ================= iPhone и проверка ================= */
 function renderDevice() { renderDevList(); if (S.checksHTML) { $('checksRes').innerHTML = S.checksHTML; $('sysInfo').hidden = !S.sysInfo; $('sysInfo').textContent = S.sysInfo || ''; } }
 function renderDevList() {
+  if (S.tour) { $('devList').innerHTML = TOUR_DEV; return; }
   $('devList').innerHTML = (!driverOK() ? `<div class="note"><b>Нет драйвера Apple</b> — без него Windows не видит iPhone. <button class="btn sm" style="margin-left:8px" onclick="installDriver()">Установить драйвер Apple</button></div>` : '')
     + (S.devices.map(d => `<div class="row" style="cursor:default"><div class="icon" style="background:${d.trusted ? 'var(--ok)' : 'var(--y)'}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${d.trusted ? '#fff' : '#232323'}" stroke-width="2" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 5h3"/>${d.network ? '<path d="M3 9.5a6 6 0 0 1 0 5M21 9.5a6 6 0 0 0 0 5"/>' : '<path d="M12 21.5v1.5"/>'}</svg></div>
       <div class="nm"><b>${esc(d.name)}</b><span>${d.trusted ? `iOS ${esc(d.ios)} · ${d.network ? 'по Wi‑Fi' : d.wifi ? 'по кабелю, Wi‑Fi включён' : 'по кабелю'}${d.free ? ' · свободно ' + fmtSize(d.free) + ' из ' + fmtSize(d.total) : ''}` : 'Разблокируй iPhone и нажми «Доверять» на его экране'}</span></div>
@@ -1465,6 +1492,7 @@ function renderDevList() {
     || `<div class="note blue"><b>iPhone не видно.</b> Подключи кабелем и разблокируй экран. Проверь кабель (нужен тот, что передаёт данные, а не только зарядку) и другой USB-порт без переходников. <a href="#" onclick="openHelp('trust');return false">Не появляется «Доверять»?</a></div>`);
 }
 async function loadChecks() {
+  if (S.tour) return;
   $('checksRes').innerHTML = '<div class="empty"><span class="spin"></span> Проверяю…</div>';
   try {
     const r = await api('/api/checks'); let g = '';
@@ -2005,16 +2033,39 @@ async function quitApp() {
 }
 
 /* ================= экскурсия по столу (до мастера настройки) ================= */
-// Тексты — основа, правятся здесь. t — какой блок показать, hl — что ещё подсветить.
+// Тексты — основа, правятся здесь. t — какой блок показать, hl — что подсветить на тёмном фоне (top — поиск, menu — кнопка в меню).
 const TOUR = [
-  {t:'all', h:'Весь стол', p:'Всё в одном месте. Вот что где.'},
+  {t:'all', h:'Как тут всё устроено', p:'Всё в одном месте. Вот что где.'},
   {t:'home', h:'Поиск', p:'Ищи по названию, как помнишь.', hl:'top'},
   {t:'catalog', h:'Каталог', p:'То, что удалили или спрятали под другим именем.'},
   {t:'purchases', h:'Мои покупки', p:'Всё, что ты когда-то качал на этот Apple ID.'},
   {t:'library', h:'Библиотека', p:'Скачанные файлы. Отсюда ставишь на iPhone.'},
-  {t:'device', h:'Проверка', p:'Не работает? Загляни сюда, часто видно причину.'},
-  {t:'home', h:'Сообщить о проблеме', p:'Не помогло — нажми слева «Сообщить о проблеме», отчёт придёт мне.'}
+  {t:'device', h:'Проверка', p:'Не работает? Загляни сюда. Зелёное — всё в порядке, красное — тут причина.'},
+  {t:'home', h:'Сообщить о проблеме', p:'Не помогло — нажми слева «Сообщить о проблеме», отчёт придёт мне.', hl:'menu'}
 ];
+const TOUR_LABELS = {home:'Главная и iPhone', catalog:'Каталог', purchases:'Мои покупки', library:'Библиотека с файлами', device:'Проверка'};
+// пример данных, чтобы на экскурсии блоки не были пустыми (настоящие данные возвращаются после неё)
+const TOUR_FILES = [
+  {file:'demo1.ipa', id:'', name:'Т-Банк', version:'7.31.0', minOS:'iOS 15.0+', size:182e6},
+  {file:'demo2.ipa', id:'', name:'Сбербанк', version:'14.2', minOS:'iOS 16.0+', size:240e6},
+  {file:'demo3.ipa', id:'', name:'Telegram', version:'11.4', minOS:'iOS 15.0+', size:97e6}
+];
+const TOUR_BUYS = [
+  {id:'', name:'Т-Банк', date:'12 янв 2026'}, {id:'', name:'Сбербанк', date:'3 фев 2026'}, {id:'', name:'ВК', date:'20 мар 2026'}, {id:'', name:'Яндекс Go', date:'9 апр 2026'}
+];
+const TOUR_DEV = `<div class="row" style="cursor:default"><div class="icon" style="background:var(--ok)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/></svg></div><div class="nm"><b>iPhone Димы</b><span>iOS 18.1 · по кабелю · свободно 48 ГБ из 128 ГБ</span></div><span class="tag live">Готов к установке</span></div>`;
+const TOUR_CHECKS = [['Программа','Драйвер Apple','установлен'],['Программа','Утилиты для iPhone','на месте'],['Связь','Интернет','работает'],['Связь','Apple ID','вход выполнен'],['iPhone','Подключение','iPhone виден, доверие есть']]
+  .map(([g, n, i], k, arr) => (k === 0 || arr[k - 1][0] !== g ? `<div class="cgroup">${g}</div>` : '') + `<div class="check ok"><span class="d">✓</span><b>${n}</b><div class="s">${i}</div><div></div></div>`).join('');
+let tourSave = null;
+function tourDemoOn() {
+  tourSave = {files:S.files, purchases:S.purchases, purchMode:S.purchMode, checks:S.checksHTML, sys:S.sysInfo, ptab:S.ptab};
+  S.files = TOUR_FILES; S.purchases = TOUR_BUYS; S.purchMode = '90'; S.ptab = 'all'; S.checksHTML = TOUR_CHECKS; S.sysInfo = '';
+  renderLibrary(); renderPurchases(); renderDevice();
+}
+function tourDemoOff() {
+  if (!tourSave) return;
+  Object.assign(S, {files:tourSave.files, purchases:tourSave.purchases, purchMode:tourSave.purchMode, checksHTML:tourSave.checks, sysInfo:tourSave.sys, ptab:tourSave.ptab}); tourSave = null;
+}
 // озвучка: необязательные файлы web/tour/1.mp3, 2.mp3 … по номеру шага; нет файлов — кнопки звука нет
 let tourAud = [], tourPlayer = null, tourSound = false;
 try { tourSound = localStorage.getItem('tourSound') === '1'; } catch (e) {}
@@ -2031,9 +2082,18 @@ function tourToggleSound() {
   tourSound = !tourSound; try { localStorage.setItem('tourSound', tourSound ? '1' : '0'); } catch (e) {}
   if (tourSound) tourVoice(); else tourStopVoice(); renderTour();
 }
+// белые подписи над блоками на общем плане; размер считаем от масштаба камеры, чтобы на экране они были крупными
+function tourLabels() {
+  const s = camFor('all').s;
+  document.documentElement.style.setProperty('--tl', Math.round(27 / s) + 'px');
+  for (const k in TOUR_LABELS) { const b = $('b-' + k); if (!b.querySelector('.tlabel')) { const d = document.createElement('div'); d.className = 'tlabel'; d.innerHTML = '<span>' + esc(TOUR_LABELS[k]) + '</span><i></i>'; b.appendChild(d); } }
+}
 async function openTour(first) {
   S.tour = {i:0, first:!!first}; wizMode = true; document.body.classList.add('wizard', 'tour');
-  $('wiz').hidden = false; $('wizVeil').hidden = false; layout(); renderTour(); focusBlock('all', 0);
+  tourDemoOn(); $('wiz').hidden = false; $('wizVeil').hidden = false; layout(); tourLabels(); renderTour();
+  // красивый пролёт: начинаем близко, у главной, и отъезжаем на весь стол
+  BL.forEach(b => $('b-' + b).classList.remove('far'));
+  cam = camFor('home'); cam.s *= 1.15; apply(); flyTo(camFor('all'), 2200);
   await tourProbe(); if (S.tour) { renderTour(); tourVoice(); }
 }
 function tourGo(i) {
@@ -2044,20 +2104,24 @@ function tourGo(i) {
 }
 function tourEnd(setup) {
   tourStopVoice(); const first = S.tour && S.tour.first;
-  $('wiz').hidden = true; $('wizVeil').hidden = true; S.tour = null; wizMode = false; document.body.classList.remove('wizard', 'tour');
+  tourDemoOff(); $('wiz').hidden = true; $('wizVeil').hidden = true; S.tour = null; wizMode = false;
+  document.body.classList.remove('wizard', 'tour', 'tourall', 'tourtop', 'tourmenu');
   saveSetting({tourSeen:true});
+  loadLib(); loadSavedPurchases(); pollDevices();
   if (setup && first) { openWizard(); return; }
   layout(); renderBanners(); renderAll(); showView('home');
 }
 function renderTour() {
   const t = S.tour; if (!t) return;
   const st = TOUR[t.i], last = t.i === TOUR.length - 1;
+  document.body.classList.toggle('tourall', t.i === 0);
   document.body.classList.toggle('tourtop', st.hl === 'top');
+  document.body.classList.toggle('tourmenu', st.hl === 'menu');
   const dots = `<div class="wsteps">${TOUR.map((_, i) => `<i class="${i <= t.i ? 'on' : ''}"></i>`).join('')}</div>`;
   const snd = tourAud.some(Boolean) ? `<button class="btn ghost sm" onclick="tourToggleSound()" title="Озвучка">${tourSound ? '🔊 Звук включён' : '🔇 Включить звук'}</button>` : '';
   const back = t.i > 0 ? '<button class="btn ghost" onclick="tourGo(S.tour.i-1)">Назад</button>' : '';
   const next = last ? `<button class="btn lg" onclick="tourEnd(true)">${t.first ? 'Давай настроим' : 'Понятно'}</button>` : '<button class="btn lg" onclick="tourGo(S.tour.i+1)">Далее</button>';
-  $('wiz').innerHTML = dots + `<h3>${esc(st.h)}</h3><p class="lede">${esc(st.p)}</p><div class="wnav">${back}${snd}<span class="grow"></span>${last ? '' : '<button class="skip" onclick="tourEnd(false)">Пропустить</button>'}${next}</div>`;
+  $('wiz').innerHTML = `<div class="tbadge"><b>Инструкция</b><span>шаг ${t.i + 1} из ${TOUR.length}</span></div>` + dots + `<h3>${esc(st.h)}</h3><p class="lede">${esc(st.p)}</p><div class="wnav">${back}${snd}<span class="grow"></span><button class="skip" onclick="tourEnd(false)">${last ? '' : 'Пропустить'}</button>${next}</div>`;
 }
 
 /* ================= первый запуск: камера ведёт по столу ================= */
