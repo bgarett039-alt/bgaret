@@ -67,6 +67,9 @@ def zipdir(src, zpath, base):
                 arc = os.path.join(base, os.path.relpath(p, src))
                 info = zipfile.ZipInfo.from_file(p, arc)
                 info.external_attr = (os.stat(p).st_mode & 0xFFFF) << 16
+                if name == NAME + ".exe":  # старый «мост» прячем: в Windows у файла атрибут «скрытый», чтобы людей не путал второй .exe
+                    info.create_system = 0
+                    info.external_attr = 0x02
                 if os.path.isdir(p):
                     z.writestr(info, b"")
                 else:
