@@ -517,24 +517,34 @@ body.tour.tourtop #top{box-shadow:0 0 0 3px var(--y),0 0 60px rgba(255,200,0,.35
 body.tour.tourmenu #reportNavBtn{box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255,200,0,.4);border-radius:14px}
 /* подписи тура */
 #tnote{position:fixed;z-index:34;pointer-events:none;display:none;color:#fff}
+#tnoteTop{position:fixed;z-index:34;pointer-events:none;display:none;color:#fff}
 #tnote.show{display:block}
+#tnoteTop.show{display:block}
 #tnote::before{content:"";position:absolute;inset:-50px -60px;background:radial-gradient(closest-side,rgba(10,10,10,.8),rgba(10,10,10,.5) 60%,transparent);z-index:-1}
+#tnoteTop::before{content:"";position:absolute;inset:-50px -60px;background:radial-gradient(closest-side,rgba(10,10,10,.8),rgba(10,10,10,.5) 60%,transparent);z-index:-1}
 #tnote .tp{font:600 25px/1.35 Montserrat,var(--sys);opacity:0;animation:tfade .6s .35s ease forwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnoteTop .tp{font:600 25px/1.35 Montserrat,var(--sys);opacity:0;animation:tfade .6s .35s ease forwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
 #tnote.t0 .tp{font-size:22px}
 #tnote.t0 .ts{font-size:16px}
 #tnote .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;opacity:0;animation:tfade .6s .9s ease forwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnoteTop .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;opacity:0;animation:tfade .6s .9s ease forwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
 #tnote .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;opacity:0;animation:tfade .6s 1.1s ease forwards}
+#tnoteTop .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;opacity:0;animation:tfade .6s 1.1s ease forwards}
 #tnote svg{position:absolute;overflow:visible}
+#tnoteTop svg{position:absolute;overflow:visible}
 #tnote svg path,.tlabel svg path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:tdraw .8s .1s ease forwards}
+#tnoteTop svg path,{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:tdraw .8s .1s ease forwards}
 @keyframes tdraw{to{stroke-dashoffset:0}}
 @keyframes tfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.tlabel{display:none;position:absolute;left:0;right:0;top:calc(var(--tl,100px) * -1.75);text-align:center;color:#fff;pointer-events:none;z-index:5}
-.tlabel span{display:inline-block;font:600 calc(var(--tl,100px) * .7)/1 Montserrat,var(--sys);text-shadow:0 4px 30px rgba(0,0,0,.7);white-space:nowrap}
-.tlabel svg{display:block;margin:calc(var(--tl,100px) * .04) auto 0;height:calc(var(--tl,100px) * .5);width:auto;overflow:visible}
+.tlabel{display:none;position:absolute;left:0;right:0;top:calc(var(--tl,100px) * -2.15);text-align:center;color:#fff;pointer-events:none;z-index:5}
+.tlabel span{display:inline-block;font:500 calc(var(--tl,100px) * .58)/1 Montserrat,var(--sys);text-shadow:0 4px 30px rgba(0,0,0,.7);white-space:nowrap}
+.tlabel svg{display:block;margin:calc(var(--tl,100px) * .04) auto 0;height:calc(var(--tl,100px) * .42);width:auto;overflow:visible}
 .tlabel svg path{stroke-width:5}
-body.tourall .tlabel{display:block;opacity:.8;transition:opacity .35s}
-body.tourall .block{filter:brightness(.45) saturate(.7);pointer-events:none}
+body.tourall .tlabel{display:block;opacity:.85;transition:opacity .35s}
+body.tourall .block{pointer-events:none}
+body.tourall .block>*:not(.tlabel){filter:brightness(.45) saturate(.7)}
 body.tourall.flying .tlabel{opacity:0!important;transition:none}
+.tlabel.h{top:calc(var(--tl,100px) * -1.15)}.tlabel.h svg{display:none}
 .tlabel.r{text-align:right}.tlabel.r svg{margin-right:calc(var(--tl,100px) * .6);margin-left:auto}
 .tlabel.l{text-align:left}.tlabel.l svg{margin-left:calc(var(--tl,100px) * .6);margin-right:auto}
 /* при настройке стол под карточкой размыт и затемнён, чтобы блоки не мешали читать */
@@ -651,7 +661,7 @@ body.tourall.flying .tlabel{opacity:0!important;transition:none}
 <div class="float" id="toast" onclick="this.classList.remove('show')"><div class="ti" id="tIco"></div><div style="flex:1;min-width:0"><b id="tT"></b><span id="tS"></span><div class="tl"><i></i></div></div></div>
 <div id="wizVeil" hidden></div>
 <div class="float" id="wiz" hidden></div>
-<div id="tnote"></div>
+<div id="tnote"></div><div id="tnoteTop"></div>
 <div class="float" id="tipPop" hidden></div>
 <div class="drop" id="drop"><div>Отпусти, чтобы добавить IPA в библиотеку</div></div>
 
@@ -2058,13 +2068,13 @@ async function quitApp() {
 /* ================= экскурсия по столу (до мастера настройки) ================= */
 // Тексты — основа, правятся здесь. t — какой блок показать, hl — что подсветить на тёмном фоне (top — поиск, menu — кнопка в меню).
 const TOUR = [
-  {t:'all', p:'Это программа для возврата приложений на твой iPhone.|Давай пройдёмся по основному принципу работы.'},
+  {t:'all', top:'Это программа для возврата приложений на твой iPhone. ⚡|Верну любое приложение из истории твоего Apple ID.', p:'Давай пройдём по основному принципу работы.'},
   {t:'home', side:'R', p:'Здесь будет твой iPhone.|Подключи его кабелем, и он появится на экране.'},
   {t:'home', p:'Здесь ищешь приложение.|Пиши название, как помнишь, опечатки прощаю.', hl:'top'},
   {t:'catalog', side:'L', p:'Здесь замаскированные приложения.|Российские, под чужими именами. Видно, есть ли оно в App Store или уже удалили.'},
   {t:'purchases', side:'R', p:'Здесь всё, что ты качал на свой Apple ID.|Если приложение хоть раз было у тебя, его можно вернуть.'},
   {t:'library', side:'R', p:'Здесь скачанные файлы.|Они лежат у тебя на компьютере, отсюда ставишь на iPhone, когда нужно.'},
-  {t:'device', side:'R', p:'Здесь всё про подключение.|Телефон не виден или что-то не так? Загляни сюда. Зелёное - порядок, красное - тут причина.'},
+  {t:'device', side:'R', p:'Здесь всё про подключение.|Телефон не виден или что-то не так? Загляни сюда. Зелёное - порядок, красное - надо исправить.'},
   {t:'home', p:'Что-то не работает? Жми «Сообщить о проблеме» слева.|Отчёт прилетит мне.', hl:'menu'}
 ];
 const TOUR_STEP_OF = {home:1, catalog:3, purchases:4, library:5, device:6};
@@ -2111,7 +2121,7 @@ function tourToggleSound() {
 function tourLabels() {
   const s = camFor('all').s;
   document.documentElement.style.setProperty('--tl', Math.round(27 / s) + 'px');
-  for (const k in TOUR_LABELS) { const b = $('b-' + k); if (!b.querySelector('.tlabel')) { const d = document.createElement('div'); d.className = 'tlabel' + (k === 'purchases' ? ' r' : k === 'catalog' ? ' l' : ''); d.innerHTML = '<span>' + esc(TOUR_LABELS[k]) + '</span><svg viewBox="0 0 60 90"><path pathLength="1" d="M31 4C22 28 39 52 30 84M15 66L30 86L46 66"/></svg>'; b.appendChild(d); } }
+  for (const k in TOUR_LABELS) { const b = $('b-' + k); if (!b.querySelector('.tlabel')) { const d = document.createElement('div'); d.className = 'tlabel' + (k === 'purchases' ? ' r' : k === 'catalog' ? ' l' : k === 'home' ? ' h' : ''); d.innerHTML = '<span>' + esc(TOUR_LABELS[k]) + '</span><svg viewBox="0 0 60 90"><path pathLength="1" d="M31 4C22 28 39 52 30 84M15 66L30 86L46 66"/></svg>'; b.appendChild(d); } }
 }
 function tourCamFor(st) {
   if (st.t === 'all' || !st.side) return camFor(st.t);
@@ -2140,6 +2150,8 @@ function tourPlace() {
   n.style.cssText = `left:${left}px;top:${top}px;width:${w}px`;
   n.innerHTML = arrow + (() => { const [m, r] = st.p.split('|'); return `<div class="tp">${esc(m)}</div>` + (r ? `<div class="ts">${esc(r)}</div>` : ''); })();
   n.classList.toggle('t0', st.t === 'all');
+  const tt = $('tnoteTop'); tt.classList.remove('show');
+  if (st.top) { const [m, r] = st.top.split('|'); tt.style.cssText = 'left:28px;top:26px;width:' + Math.min(360, innerWidth * .3) + 'px'; tt.innerHTML = `<div class="tp" style="font-size:26px">${esc(m)}</div>` + (r ? `<div class="ts">${esc(r)}</div>` : ''); void tt.offsetWidth; tt.classList.add('show'); }
   n.classList.remove('show'); void n.offsetWidth; n.classList.add('show');
   if (st.t === 'all') n.style.top = Math.max(60, innerHeight - 24 - n.offsetHeight) + 'px';
 }
@@ -2187,14 +2199,14 @@ async function openTour(first) {
 function tourGo(i) {
   S.tour.i = Math.max(0, Math.min(i, TOUR.length - 1));
   const st = TOUR[S.tour.i];
-  $('tnote').classList.remove('show'); clearTimeout(tourTimer);
+  $('tnote').classList.remove('show'); $('tnoteTop').classList.remove('show'); clearTimeout(tourTimer);
   renderTour(); BL.forEach(b => $('b-' + b).classList.toggle('far', st.t !== 'all' && (!!st.hl || b !== st.t)));
   flyTo(tourCamFor(st), SPEED); tourVoice();
   tourTimer = setTimeout(tourPlace, 350);
 }
 function tourEnd(setup) {
   tourStopVoice(); clearTimeout(tourTimer); const first = S.tour && S.tour.first;
-  tourDemoOff(); $('world').style.opacity = ''; $('wiz').hidden = true; $('tnote').classList.remove('show'); S.tour = null; wizMode = false;
+  tourDemoOff(); $('world').style.opacity = ''; $('wiz').hidden = true; $('tnote').classList.remove('show'); $('tnoteTop').classList.remove('show'); S.tour = null; wizMode = false;
   document.body.classList.remove('wizard', 'tour', 'tourall', 'tourtop', 'tourmenu');
   saveSetting({tourSeen:true});
   loadLib(); loadSavedPurchases(); pollDevices();
