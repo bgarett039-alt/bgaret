@@ -2189,11 +2189,7 @@ async function openTour(first) {
   try { await Promise.race([document.fonts.load('600 20px Montserrat', 'Привет'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   if (!S.tour) return;
   const to = camFor('all');
-  let from = cam;
-  if (hidden) { // старт крупно на главной, потом отъезд на весь стол
-    const c = camFor('home'), a = safeArea(), cx = a.x + a.w / 2, cy = a.y + a.h / 2, wx = (cx - c.x) / c.s, wy = (cy - c.y) / c.s, s2 = c.s * 1.5;
-    from = {s:s2, x:cx - wx * s2, y:cy - wy * s2};
-  }
+  let from = hidden ? to : cam;
   const finish = () => {
     if (!S.tour) return; S.tour.ready = true;
     $('wiz').hidden = false; tourPlace(); tourVoice();
@@ -2201,7 +2197,7 @@ async function openTour(first) {
   cam = from; apply(); void w.offsetWidth;
   if (hidden) { w.style.transition = 'opacity 1s ease'; w.style.opacity = '1'; setTimeout(() => { w.style.transition = ''; w.style.opacity = ''; }, 1100); }
   let fin = false; const finishOnce = () => { if (fin || !S.tour) return; fin = true; if (S.tour.i === 0) { cam = camFor('all'); apply(); } finish(); };
-  if (!motion) { cam = to; apply(); finishOnce(); } else { tourTween(from, to, 2800, finishOnce); setTimeout(finishOnce, 3100); }
+  if (!motion) { cam = to; apply(); finishOnce(); } else if (hidden) { cam = to; apply(); setTimeout(finishOnce, 900); } else { tourTween(from, to, 2800, finishOnce); setTimeout(finishOnce, 3100); }
   await tourProbe(); if (S.tour) renderTour();
 }
 function tourGo(i) {
