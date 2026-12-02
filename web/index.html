@@ -503,6 +503,8 @@ body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizar
   body.tour #wiz{left:max(20px,calc(50% - 330px));width:min(660px,calc(100vw - 40px));bottom:calc(20px + var(--cut,0px));padding:16px 22px 18px}
 }
 body.tour #wizVeil{display:none}
+#introCover{position:fixed;inset:0;z-index:20;background:var(--desk);pointer-events:none;opacity:1;transition:opacity .9s ease}
+body.slow *{transition:none!important}
 body.wizard:not(.tour) #wiz{left:50%;top:50%;bottom:auto;right:auto;width:min(500px,calc(100vw - 32px));max-height:calc(100vh - 48px);transform:translate(-50%,-50%);animation:wizin .4s ease}
 @keyframes wizin{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}}
 body.wizard:not(.tour) #wizVeil{-webkit-mask-image:none;mask-image:none;background:rgba(12,12,12,.84)}
@@ -747,6 +749,7 @@ function applyTheme() {
 }
 function setTheme(t) { saveSetting({theme:t}); applyTheme(); }
 function toggleTheme() { setTheme(isDark() ? 'light' : 'dark'); }
+let slowDev = false;
 let motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 try { if (localStorage.getItem('motion') === '0') motion = false; } catch (e) {}
 $('mSw').classList.toggle('on', motion);
@@ -2167,7 +2170,7 @@ function tourPlace() {
   n.classList.remove('show'); void n.offsetWidth; n.classList.add('show');
   if (st.t === 'all') n.style.top = Math.max(60, innerHeight - 24 - n.offsetHeight) + 'px';
 }
-function smoothTo(t, ms) { if (!motion || !ms) { stopFly(); cam = t; apply(); return; } tourTween(cam, t, ms); }
+function smoothTo(t, ms) { if (!motion || slowDev || !ms) { stopFly(); cam = t; apply(); return; } tourTween(cam, t, ms); }
 // плавный пролёт камеры: ровное движение с мягким стартом и остановкой, без пружины
 function tourTween(from, to, ms, done) {
   stopFly();
@@ -2176,7 +2179,11 @@ function tourTween(from, to, ms, done) {
   const A = g(from), B = g(to), t0 = performance.now();
   document.body.classList.add('flying');
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  let frames = 0;
   const step = now => {
+    frames++;
+    // слабая видеокарта (виртуалка, старый ноутбук): движение выходит рваным — лучше сразу показать результат
+    if (!slowDev && now - t0 > 500 && frames < 9 && (now - t0) / ms < .9) { slowDev = true; document.body.classList.add('slow'); cam = to; apply(); document.body.classList.remove('flying'); if (done) done(); return; }
     const k = Math.min(1, (now - t0) / ms), e = ease(k);
     const s = A.s * Math.pow(B.s / A.s, e), wx = A.wx + (B.wx - A.wx) * e, wy = A.wy + (B.wy - A.wy) * e;
     cam = {s, x:cx - wx * s, y:cy - wy * s}; apply();
@@ -2205,7 +2212,11 @@ async function openTour(first) {
     $('wiz').hidden = false; tourPlace(); tourVoice();
   };
   cam = from; apply(); void w.offsetWidth;
-  if (hidden) { w.style.transition = 'opacity 1s ease'; w.style.opacity = '1'; setTimeout(() => { w.style.transition = ''; w.style.opacity = ''; }, 1100); }
+  if (hidden) { // стол проявляется через лёгкую заслонку: плавать прозрачностью целого стола тяжело для слабых компьютеров
+    const cv = document.createElement('div'); cv.id = 'introCover'; document.body.appendChild(cv);
+    w.style.transition = 'none'; w.style.opacity = ''; void cv.offsetWidth;
+    cv.style.opacity = '0'; setTimeout(() => { cv.remove(); w.style.transition = ''; }, 1000);
+  }
   let fin = false; const finishOnce = () => { if (fin || !S.tour) return; fin = true; if (S.tour.i === 0) { cam = camFor('all'); apply(); } finish(); };
   if (!motion) { cam = to; apply(); finishOnce(); } else { tourTween(from, to, 2800, finishOnce); setTimeout(finishOnce, 3100); }
   await tourProbe(); if (S.tour) renderTour();
