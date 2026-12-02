@@ -2129,7 +2129,7 @@ function tourPlace() {
   if (st.t === 'all') { left = 36; top = 60; w = 280; }
   else if (st.hl === 'top') { const r = $('top').getBoundingClientRect(); left = r.left + 80; top = r.bottom + 120; dir = 'U'; }
   else if (st.hl === 'menu') { const r = $('reportNavBtn').getBoundingClientRect(); left = r.right + 150; top = Math.max(90, r.top - 300); dir = 'D'; }
-  else { const r = $('b-' + st.t).getBoundingClientRect(); dir = st.side === 'R' ? 'L' : 'R';
+  else { const c = tourCamFor(st), b = pos[st.t], r = {left:c.x + b.x * c.s, right:c.x + (b.x + b.w) * c.s, top:c.y + b.y * c.s}; dir = st.side === 'R' ? 'L' : 'R';
     left = st.side === 'R' ? r.right + 150 : r.left - 150 - w; top = Math.max(100, Math.min(r.top + 40, innerHeight - 330)); }
   left = Math.max(16, Math.min(left, innerWidth - w - 16));
   const arrow = dir === 'D' ? `<svg style="left:-140px;top:20px;width:130px;height:270px" viewBox="0 0 130 270"><path pathLength="1" d="M124 10C60 40 10 150 8 262M8 262L2 238M8 262L30 246"/></svg>` : dir ? `<svg style="${dir === 'U' ? 'left:-60px;top:-110px' : dir === 'L' ? 'left:-135px;top:6px' : 'right:-135px;top:6px'};width:${dir === 'U' ? 70 : 125}px;height:${dir === 'U' ? 125 : 50}px" viewBox="0 0 ${dir === 'U' ? '70 125' : '125 50'}"><path pathLength="1" d="${ARROW[dir === 'L' ? 'L' : dir === 'R' ? 'R' : 'U']}"/></svg>` : '';
@@ -2153,7 +2153,7 @@ function tourGo(i) {
   $('tnote').classList.remove('show'); clearTimeout(tourTimer);
   renderTour(); BL.forEach(b => $('b-' + b).classList.toggle('far', st.t !== 'all' && (!!st.hl || b !== st.t)));
   flyTo(tourCamFor(st), SPEED); tourVoice();
-  tourTimer = setTimeout(tourPlace, SPEED * 0.85);
+  tourTimer = setTimeout(tourPlace, 350);
 }
 function tourEnd(setup) {
   tourStopVoice(); clearTimeout(tourTimer); const first = S.tour && S.tour.first;
