@@ -504,6 +504,7 @@ body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizar
 }
 body.tour #wizVeil{display:none}
 .tbadge{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
+.recmask{-webkit-text-security:disc;text-security:disc}
 .whint{margin-top:14px;font:700 15px/1.35 Montserrat,var(--sys);color:var(--y)}
 .whint:empty{display:none}
 .tbadge b{background:var(--y);color:#232323;border-radius:8px;padding:3px 9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;font-size:11.5px}
@@ -983,7 +984,7 @@ function loginFormHTML(p) {
   return `<p class="lede">Нужен тот Apple ID, на котором приложения были раньше. Пароль уходит только в Apple, программа его не хранит.</p>
   <div id="${p}Link">${linkHTML()}</div>
   <form onsubmit="doLogin(event,'${p}')">
-    <div id="${p}Cred"><div class="fld"><label>Apple ID</label><input type="email" id="${p}Email" autocomplete="username" placeholder="почта@icloud.com" required></div>
+    <div id="${p}Cred"><div class="fld"><label>Apple ID</label>${REC ? `<div class="pw"><input type="email" class="recmask" id="${p}Email" autocomplete="username" placeholder="почта@icloud.com" required><button type="button" class="eye" title="Показать почту" aria-label="Показать почту" onclick="toggleMail('${p}', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>` : `<input type="email" id="${p}Email" autocomplete="username" placeholder="почта@icloud.com" required>`}</div>
       <div class="fld"><label>Пароль</label><div class="pw"><input type="password" id="${p}Pass" autocomplete="current-password" required><button type="button" class="eye" title="Показать пароль" aria-label="Показать пароль" onclick="togglePw('${p}', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div></div>
     <div class="fld" id="${p}CodeF" hidden><label>Код из уведомления на iPhone</label><input class="code-in" type="text" id="${p}Code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>
     <div id="${p}Msg"></div>
@@ -1005,6 +1006,7 @@ function togglePw(p, b) {
   i.type = show ? 'text' : 'password'; b.classList.toggle('on', show);
   b.title = show ? 'Скрыть пароль' : 'Показать пароль'; b.setAttribute('aria-label', b.title); i.focus();
 }
+function toggleMail(p, b) { const i = $(p + 'Email'); i.classList.toggle('recmask'); b.classList.toggle('on', !i.classList.contains('recmask')); }
 function showLogin() { loginTok++; $('loginBox').innerHTML = loginFormHTML('m'); openModal('loginModal'); setTimeout(() => $('mEmail').focus(), 50); checkAppleLink(); }
 // связь с сервером входа Apple: проверяется при открытии окна входа
 function linkHTML() {
