@@ -1262,6 +1262,9 @@ func main() {
 				if v, ok := req["wizardDone"].(bool); ok {
 					st.WizardDone = v
 				}
+				if v, ok := req["tourSeen"].(bool); ok {
+					st.TourSeen = v
+				}
 				if v, ok := req["wizardVer"].(float64); ok {
 					st.WizardVer = int(v)
 				}

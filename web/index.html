@@ -503,6 +503,7 @@ body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizar
   body.tour #wiz{left:max(20px,calc(50% - 330px));width:min(660px,calc(100vw - 40px));bottom:calc(20px + var(--cut,0px));padding:16px 22px 18px}
 }
 body.tour #wizVeil{display:none}
+body.booting #menu,body.booting #top,body.booting #banners,body.booting #menuBtn,body.booting #dlBtn{opacity:0!important;pointer-events:none}
 #introCover{position:fixed;inset:0;z-index:20;background:var(--desk);pointer-events:none;opacity:1;transition:opacity .9s ease}
 body.slow *{transition:none!important}
 body.wizard:not(.tour) #wiz{left:50%;top:50%;bottom:auto;right:auto;width:min(500px,calc(100vw - 32px));max-height:calc(100vh - 48px);transform:translate(-50%,-50%);animation:wizin .4s ease}
@@ -2197,7 +2198,8 @@ function tourTween(from, to, ms, done) {
   anim = requestAnimationFrame(step);
 }
 async function openTour(first) {
-  S.tour = {i:0, first:!!first, ready:false}; wizMode = true; document.body.classList.add('wizard', 'tour');
+  S.tour = {i:0, first:!!first, ready:false}; wizMode = true; document.body.classList.add('wizard', 'tour'); document.body.classList.remove('booting');
+  if (first) saveSetting({tourSeen:true}); // экскурсию на первом запуске показываем один раз, даже если программу закрыли посередине
   const w = $('world'), hidden = w.style.opacity === '0';
   tourDemoOn(); $('wiz').hidden = true; layout(); tourLabels(); renderTour();
   BL.forEach(b => $('b-' + b).classList.remove('far'));
@@ -2259,7 +2261,8 @@ function renderTour() {
 function wizSteps() { const a = S.os === 'windows' ? ['hello','driver','login','iphone','done'] : S.os === 'darwin' ? ['hello','login','iphone','done'] : ['hello','usbmux','login','iphone','done']; return S.settings.tourSeen ? a.slice(1) : a; }
 function wizTarget() { const st = S.wiz && S.wiz.step; return st === 'hello' ? 'all' : st === 'login' ? 'home' : st === 'done' ? 'catalog' : 'home'; }
 function openWizard() {
-  S.wiz = {i:0, step:wizSteps()[0]}; wizMode = true; document.body.classList.add('wizard');
+  S.wiz = {i:0, step:wizSteps()[0]}; wizMode = true; document.body.classList.add('wizard'); document.body.classList.remove('booting');
+  saveSetting({wizardDone:true, guideSeen:true, wizardVer:2}); // настройку показываем один раз; позже её можно пройти заново в «Помощь»
   $('wiz').hidden = false; $('wizVeil').hidden = false; layout(); renderWizard(); focusBlock('all', 900);
 }
 function wizGo(i) { const st = wizSteps(); S.wiz.i = Math.max(0, Math.min(i, st.length - 1)); S.wiz.step = st[S.wiz.i]; renderWizard(); }
@@ -2306,14 +2309,13 @@ function renderWizard() {
     const items = [[S.account && S.account.loggedIn, 'Apple ID', S.account && S.account.loggedIn ? hideMail(S.account.email) : 'войти можно слева внизу']];
     if (S.os === 'windows') items.push([driverOK(), 'Драйвер Apple', driverOK() ? 'работает' : 'кнопка будет на Главной']);
     items.push([!!readyDevice(), 'iPhone', readyDevice() ? readyDevice().name : 'подключишь, когда будешь ставить']);
-    body = `<h3>Готово!</h3><p class="lede">Справа — каталог российских приложений. Поиск — ${KEY}.</p>
+    body = `<h3>Готово!</h3><p class="lede">Дальше открой каталог российских приложений. Поиск — ${KEY}.</p>
       ${items.map(([ok, t, s]) => `<div class="bigstat ${ok ? 'ok' : 'wait'}"><div class="d">${ok ? '✓' : '!'}</div><div><b>${t}</b><span>${esc(s)}</span></div></div>`).join('')}
       <div class="note blue" style="margin-top:10px"><b>Совет:</b> нажми на Главной «Сохранить удалённое» — программа найдёт в покупках всё, что уже убрали из App Store, и сохранит в библиотеку.</div>`;
     nav = back + '<span class="grow"></span><button class="btn" onclick="wizClose()">Начать пользоваться</button>';
   }
   const on2 = S.account && S.account.loggedIn, trusted = dev && dev.trusted;
-  const hint = {hello:'Нажми «Начать»', driver:driverOK() ? 'Нажми «Дальше»' : 'Нажми «Установить драйвер Apple»', usbmux:'Нажми «Дальше»',
-    login:on2 ? 'Нажми «Дальше»' : 'Войди в свой Apple ID ниже', iphone:trusted ? 'Нажми «Дальше»' : 'Подключи iPhone кабелем и нажми «Доверять» на телефоне', done:'Нажми «Начать пользоваться»'}[w.step] || '';
+  const hint = {driver:driverOK() ? '' : 'Нажми «Установить драйвер Apple»', login:on2 ? '' : 'Войди в свой Apple ID ниже', iphone:trusted ? '' : 'Подключи iPhone кабелем и нажми «Доверять» на телефоне'}[w.step] || '';
   const head = `<div class="tbadge"><b>Первоначальная настройка</b><span>шаг ${w.i + 1} из ${st.length}</span></div>`;
   $('wiz').innerHTML = head + top + body.replace(/^(<h3>.*?<\/h3>)/, '$1' + (hint ? `<div class="whint">👉 ${hint}</div>` : '')) + `<div class="wnav">${nav}</div>`;
   if (w.step === 'login' && !(S.account && S.account.loggedIn) && !S.linkState) checkAppleLink();
@@ -2429,12 +2431,14 @@ addEventListener('keydown', e => {
 
 /* ================= старт: облёт стола ================= */
 (async () => {
+  document.body.classList.add('booting');
   applyTheme(); layout(); renderMenu(); renderQueue();
   BL.forEach(b => $('b-' + b).classList.add('far'));
   $('world').style.transition = 'none'; $('world').style.opacity = '0';
   cam = camFor('all'); apply();
   await loadStatus();
   if (S.settings.tourSeen) { $('world').style.opacity = ''; $('world').style.transition = ''; }
+  if (S.settings.tourSeen && S.settings.wizardDone && (S.settings.wizardVer || 0) >= 2) document.body.classList.remove('booting');
   renderHome();
   // каталог и iPhone могут грузиться долго (медленный интернет, антивирус) — камера не ждёт их дольше 3 секунд
   const rest = Promise.all([loadCatalog(), loadLib(), pollDevices()]);

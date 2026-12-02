@@ -177,6 +177,7 @@ type Settings struct {
 	GuideSeen   bool     `json:"guideSeen"`
 	ThanksShown bool     `json:"thanksShown"`
 	WizardDone  bool     `json:"wizardDone"`
+	TourSeen    bool     `json:"tourSeen"`  // экскурсию по программе уже показывали
 	WizardVer   int      `json:"wizardVer"` // версия мастера, которую человек прошёл (2 — «стол»)
 	SeenInit    bool     `json:"seenInit"`
 	LibraryDir  string   `json:"libraryDir,omitempty"` // своя папка для библиотеки IPA ("" — обычная)
