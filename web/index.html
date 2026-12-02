@@ -524,7 +524,7 @@ body.tour.tourmenu #reportNavBtn{box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255
 #tnoteTop::before{content:"";position:absolute;inset:-50px -60px;background:radial-gradient(closest-side,rgba(10,10,10,.8),rgba(10,10,10,.5) 60%,transparent);z-index:-1}
 #tnote .tp{font:600 25px/1.35 Montserrat,var(--sys);opacity:0;animation:tfade .6s .35s ease forwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
 #tnoteTop .tp{font:600 25px/1.35 Montserrat,var(--sys);opacity:0;animation:tfade .6s .35s ease forwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
-#tnote.t0 .tp{font-size:22px}
+#tnote.t0 .tp{font:500 17px/1.4 Montserrat,var(--sys);color:#a9a9a9}
 #tnote.t0 .ts{font-size:16px}
 #tnote .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;opacity:0;animation:tfade .6s .9s ease forwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
 #tnoteTop .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;opacity:0;animation:tfade .6s .9s ease forwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
@@ -2140,13 +2140,13 @@ function tourPlace() {
   const t = S.tour; if (!t) return;
   const st = TOUR[t.i], n = $('tnote');
   let left = 0, top = 0, dir = '', w = 420;
-  if (st.t === 'all') { const r = $('wiz').getBoundingClientRect(); w = Math.max(200, Math.min(300, r.left - 24 - 80)); left = 24; top = Math.max(60, r.top - 40); dir = 'B'; }
+  if (st.t === 'all') { const r = $('wiz').getBoundingClientRect(); w = Math.max(150, Math.min(260, innerWidth - r.right - 24 - 80)); left = r.right + 78; top = Math.max(60, r.top - 40); dir = 'B'; }
   else if (st.hl === 'top') { const r = $('top').getBoundingClientRect(); left = r.left + 80; top = r.bottom + 120; dir = 'U'; }
   else if (st.hl === 'menu') { const r = $('reportNavBtn').getBoundingClientRect(); left = r.right + 150; top = Math.max(90, r.top - 300); dir = 'D'; }
   else { const c = tourCamFor(st), b = pos[st.t], r = {left:c.x + b.x * c.s, right:c.x + (b.x + b.w) * c.s, top:c.y + b.y * c.s}; dir = st.side === 'R' ? 'L' : 'R';
     left = st.side === 'R' ? r.right + 150 : r.left - 150 - w; top = Math.max(100, Math.min(r.top + 40, innerHeight - 330)); }
   left = Math.max(16, Math.min(left, innerWidth - w - 16));
-  const arrow = dir === 'B' ? `<svg style="right:-78px;bottom:50px;width:80px;height:60px" viewBox="0 0 80 60"><path pathLength="1" d="M4 52C30 52 58 38 74 10M74 10L58 14M74 10L72 28"/></svg>` : dir === 'D' ? `<svg style="left:-140px;top:20px;width:130px;height:270px" viewBox="0 0 130 270"><path pathLength="1" d="M124 10C60 40 10 150 8 262M8 262L2 238M8 262L30 246"/></svg>` : dir ? `<svg style="${dir === 'U' ? 'left:-60px;top:-110px' : dir === 'L' ? 'left:-135px;top:6px' : 'right:-135px;top:6px'};width:${dir === 'U' ? 70 : 125}px;height:${dir === 'U' ? 125 : 50}px" viewBox="0 0 ${dir === 'U' ? '70 125' : '125 50'}"><path pathLength="1" d="${ARROW[dir === 'L' ? 'L' : dir === 'R' ? 'R' : 'U']}"/></svg>` : '';
+  const arrow = dir === 'B' ? `<svg style="left:-72px;bottom:40px;width:70px;height:55px" viewBox="0 0 70 55"><path pathLength="1" d="M66 52C42 52 16 38 4 10M4 10L20 14M4 10L6 28"/></svg>` : dir === 'D' ? `<svg style="left:-140px;top:20px;width:130px;height:270px" viewBox="0 0 130 270"><path pathLength="1" d="M124 10C60 40 10 150 8 262M8 262L2 238M8 262L30 246"/></svg>` : dir ? `<svg style="${dir === 'U' ? 'left:-60px;top:-110px' : dir === 'L' ? 'left:-135px;top:6px' : 'right:-135px;top:6px'};width:${dir === 'U' ? 70 : 125}px;height:${dir === 'U' ? 125 : 50}px" viewBox="0 0 ${dir === 'U' ? '70 125' : '125 50'}"><path pathLength="1" d="${ARROW[dir === 'L' ? 'L' : dir === 'R' ? 'R' : 'U']}"/></svg>` : '';
   n.style.cssText = `left:${left}px;top:${top}px;width:${w}px`;
   n.innerHTML = arrow + (() => { const [m, r] = st.p.split('|'); return `<div class="tp">${esc(m)}</div>` + (r ? `<div class="ts">${esc(r)}</div>` : ''); })();
   n.classList.toggle('t0', st.t === 'all');
