@@ -2233,7 +2233,7 @@ function tourGo(i) {
   $('tnote').classList.remove('show'); $('tnoteTop').classList.remove('show'); clearTimeout(tourTimer);
   renderTour(); BL.forEach(b => $('b-' + b).classList.toggle('far', st.t !== 'all' && (!!st.hl || b !== st.t)));
   smoothTo(tourCamFor(st), 1300); try { tourVoice(); } catch (e) {}
-  tourTimer = setTimeout(tourPlace, motion ? 600 : 0);
+  tourTimer = setTimeout(tourPlace, motion && !slowDev ? 1150 : 0);
 }
 function tourEnd(setup) {
   tourStopVoice(); clearTimeout(tourTimer); const first = S.tour && S.tour.first;
