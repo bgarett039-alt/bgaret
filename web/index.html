@@ -1032,7 +1032,7 @@ async function checkAppleLink() {
 // вход идёт в фоне: программа сразу отвечает «начал», а окно каждую секунду спрашивает, как дела
 let loginTok = 0;
 async function waitLogin(p, id, btn, tok, codeStep) {
-  let fails = 0, hinted = false, first = true;
+  let fails = 0, hinted = 0, first = true;
   for (;;) {
     await new Promise(r => setTimeout(r, first ? 400 : 1000)); first = false;
     if (tok !== loginTok) return null; // окно закрыли или начали заново
@@ -1042,8 +1042,12 @@ async function waitLogin(p, id, btn, tok, codeStep) {
     if (st.gone) throw new Error('Вход прервался. Нажми «Войти» ещё раз.');
     if (!st.running) return st.result;
     btn.innerHTML = '<span class="spin"></span> ' + (codeStep ? 'Проверяю код…' : 'Вхожу…') + ' ' + st.elapsed + ' с';
-    if (st.elapsed >= 20 && !hinted) {
-      hinted = true;
+    if (st.elapsed >= 15 && !hinted) {
+      hinted = 1;
+      $(p + 'Msg').innerHTML = '<div class="note">Всё идёт, просто Apple отвечает не быстро — иногда вход занимает до минуты. Подожди и не нажимай «Отмена».</div>';
+    }
+    if (st.elapsed >= 60 && hinted < 2) {
+      hinted = 2;
       $(p + 'Msg').innerHTML = codeStep
         ? '<div class="note">Apple проверяет код дольше обычного. Подожди ещё немного — или отмени и войди заново.<button type="button" class="btn sm ghost" onclick="cancelLogin()">Отменить</button></div>'
         : '<div class="note">Apple отвечает долго. Обычно дело в интернете: включи VPN на весь компьютер (VPN только в браузере не поможет) или раздай интернет с телефона — потом нажми «Отменить» и войди снова.<button type="button" class="btn sm ghost" onclick="cancelLogin()">Отменить</button></div>';
@@ -1055,7 +1059,7 @@ async function doLogin(e, p) {
   e.preventDefault();
   const btn = $(p + 'Btn'), tok = ++loginTok, codeStep = !$(p + 'CodeF').hidden;
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Вхожу…';
-  $(p + 'Msg').innerHTML = codeStep ? '' : '<div class="note">Связываюсь с Apple — обычно до 15 секунд. Если Apple попросит код, он придёт на iPhone, а поле для него появится здесь.</div>';
+  $(p + 'Msg').innerHTML = codeStep ? '' : '<div class="note">Связываюсь с Apple — это может занять до минуты, подожди. Если Apple попросит код, он придёт на iPhone, а поле для него появится здесь.</div>';
   try {
     const start = await api('/api/login', {json:{email:$(p + 'Email').value, password:$(p + 'Pass').value, code:$(p + 'Code').value}});
     const r = await waitLogin(p, start.id, btn, tok, codeStep);
