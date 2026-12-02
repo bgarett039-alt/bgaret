@@ -38,6 +38,12 @@ func startupChecks() {
 			}
 		}
 	}
+	// старый «Дима Крохобор.exe» нужен только ярлыкам и обновлению со старых версий — прячем его, чтобы не путал
+	if strings.EqualFold(filepath.Base(exe), programExe) {
+		if old, err := syscall.UTF16PtrFromString(filepath.Join(filepath.Dir(exe), oldProgramExe)); err == nil && fileExists(filepath.Join(filepath.Dir(exe), oldProgramExe)) {
+			_ = syscall.SetFileAttributes(old, syscall.FILE_ATTRIBUTE_HIDDEN)
+		}
+	}
 	low := strings.ToLower(exe)
 	tmp := strings.ToLower(os.TempDir())
 	inZip := (strings.HasPrefix(low, tmp) && strings.Contains(low, ".zip")) || strings.Contains(low, `\temp\7zo`) || strings.Contains(low, `\temp\rar$`)
