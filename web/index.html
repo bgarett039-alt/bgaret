@@ -504,6 +504,8 @@ body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizar
 }
 body.tour #wizVeil{display:none}
 .tbadge{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
+.whint{margin-top:14px;font:700 15px/1.35 Montserrat,var(--sys);color:var(--y)}
+.whint:empty{display:none}
 .tbadge b{background:var(--y);color:#232323;border-radius:8px;padding:3px 9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;font-size:11.5px}
 body.tour #wiz .wsteps{margin-bottom:12px}
 body.tour #wiz .wnav{margin-top:0}
@@ -2284,7 +2286,11 @@ function renderWizard() {
       <div class="note blue" style="margin-top:10px"><b>Совет:</b> нажми на Главной «Сохранить удалённое» — программа найдёт в покупках всё, что уже убрали из App Store, и сохранит в библиотеку.</div>`;
     nav = back + '<span class="grow"></span><button class="btn" onclick="wizClose()">Начать пользоваться</button>';
   }
-  $('wiz').innerHTML = top + body + `<div class="wnav">${nav}</div>`;
+  const on2 = S.account && S.account.loggedIn, trusted = dev && dev.trusted;
+  const hint = {hello:'Нажми «Начать»', driver:driverOK() ? 'Нажми «Дальше»' : 'Нажми «Установить драйвер Apple»', usbmux:'Нажми «Дальше»',
+    login:on2 ? 'Нажми «Дальше»' : 'Войди в свой Apple ID ниже', iphone:trusted ? 'Нажми «Дальше»' : 'Подключи iPhone кабелем и нажми «Доверять» на телефоне', done:'Нажми «Начать пользоваться»'}[w.step] || '';
+  const head = `<div class="tbadge"><b>Первоначальная настройка</b><span>шаг ${w.i + 1} из ${st.length}</span></div>`;
+  $('wiz').innerHTML = head + top + body.replace(/^(<h3>.*?<\/h3>)/, '$1') + `<div class="whint">${hint ? '👉 ' + hint : ''}</div><div class="wnav">${nav}</div>`;
   if (w.step === 'login' && !(S.account && S.account.loggedIn) && !S.linkState) checkAppleLink();
 }
 
