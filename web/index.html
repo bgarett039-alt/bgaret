@@ -511,7 +511,8 @@ body.tour #wiz .wsteps{margin-bottom:12px}
 body.tour #wiz .wnav{margin-top:0}
 /* затемняем всё, кроме того, что показываем: остальные окна гаснут, нужное светится */
 body.tour .block{transition:filter .6s ease}
-body.tour .block.far{filter:brightness(.13) saturate(.5)}
+body.tour .block>*:not(.tlabel){transition:opacity .35s}
+body.tour .block.far>*:not(.tlabel){opacity:.16}
 body.tour .block:not(.far) .panel{box-shadow:0 0 0 2px rgba(255,200,0,.5),0 0 90px rgba(255,200,0,.2),var(--shadow)}
 body.tour.tourall .block:not(.far) .panel{box-shadow:var(--shadow)}
 body.tour.tourtop #top,body.tour.tourmenu #menu{opacity:1;z-index:36;pointer-events:none;transform:none}
@@ -543,8 +544,8 @@ body.tour.tourmenu #reportNavBtn{box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255
 .tlabel svg path{stroke-width:5}
 body.tourall .tlabel{display:block;opacity:.85;transition:opacity .35s}
 body.tourall .block{pointer-events:auto}
-body.tourall .block>*:not(.tlabel){filter:brightness(.45) saturate(.7);transition:filter .35s}
-body.tourall .block:hover>*:not(.tlabel){filter:none}
+body.tourall .block>*:not(.tlabel){opacity:.5}
+body.tourall .block:hover>*:not(.tlabel){opacity:1}
 body.tourall .block:hover .panel{box-shadow:0 0 0 2px rgba(255,200,0,.55),0 0 90px rgba(255,200,0,.22),var(--shadow)}
 body.tourall .block:hover .tlabel{opacity:1}
 body.tourall.flying .tlabel{opacity:0!important;transition:none}
@@ -552,7 +553,7 @@ body.tourall.flying .tlabel{opacity:0!important;transition:none}
 .tlabel.r{text-align:right}.tlabel.r svg{margin-right:calc(var(--tl,100px) * .6);margin-left:auto}
 .tlabel.l{text-align:left}.tlabel.l svg{margin-left:calc(var(--tl,100px) * .6);margin-right:auto}
 /* при настройке стол под карточкой размыт и затемнён, чтобы блоки не мешали читать */
-#wizVeil{position:fixed;inset:0;z-index:30;pointer-events:none;background:rgba(15,15,15,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+#wizVeil{position:fixed;inset:0;z-index:30;pointer-events:none;background:rgba(15,15,15,.62);
   -webkit-mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);mask-image:linear-gradient(90deg,#000 0,#000 470px,transparent 560px);animation:sheet .4s ease}
 @media (max-width:980px){#wizVeil{-webkit-mask-image:linear-gradient(0deg,#000 0,#000 52%,transparent 78%);mask-image:linear-gradient(0deg,#000 0,#000 52%,transparent 78%)}}
 
@@ -2159,6 +2160,7 @@ function tourPlace() {
   n.classList.remove('show'); void n.offsetWidth; n.classList.add('show');
   if (st.t === 'all') n.style.top = Math.max(60, innerHeight - 24 - n.offsetHeight) + 'px';
 }
+function smoothTo(t, ms) { if (!motion || !ms) { stopFly(); cam = t; apply(); return; } tourTween(cam, t, ms); }
 // плавный пролёт камеры: ровное движение с мягким стартом и остановкой, без пружины
 function tourTween(from, to, ms, done) {
   stopFly();
@@ -2205,7 +2207,7 @@ function tourGo(i) {
   const st = TOUR[S.tour.i];
   $('tnote').classList.remove('show'); $('tnoteTop').classList.remove('show'); clearTimeout(tourTimer);
   renderTour(); BL.forEach(b => $('b-' + b).classList.toggle('far', st.t !== 'all' && (!!st.hl || b !== st.t)));
-  flyTo(tourCamFor(st), SPEED); try { tourVoice(); } catch (e) {}
+  smoothTo(tourCamFor(st), 1300); try { tourVoice(); } catch (e) {}
   tourTimer = setTimeout(tourPlace, 350);
 }
 function tourEnd(setup) {
@@ -2237,7 +2239,7 @@ function openWizard() {
   S.wiz = {i:0, step:wizSteps()[0]}; wizMode = true; document.body.classList.add('wizard');
   $('wiz').hidden = false; $('wizVeil').hidden = false; layout(); renderWizard(); focusBlock('all', 0);
 }
-function wizGo(i) { const st = wizSteps(); S.wiz.i = Math.max(0, Math.min(i, st.length - 1)); S.wiz.step = st[S.wiz.i]; renderWizard(); const t = wizTarget(); BL.forEach(b => $('b-' + b).classList.toggle('far', t !== 'all' && b !== t)); flyTo(camFor(t), SPEED); }
+function wizGo(i) { const st = wizSteps(); S.wiz.i = Math.max(0, Math.min(i, st.length - 1)); S.wiz.step = st[S.wiz.i]; renderWizard(); const t = wizTarget(); BL.forEach(b => $('b-' + b).classList.toggle('far', t !== 'all' && b !== t)); smoothTo(camFor(t), 1300); }
 function wizNext() { wizGo(S.wiz.i + 1); }
 function wizBack() { wizGo(S.wiz.i - 1); }
 function wizClose() {
