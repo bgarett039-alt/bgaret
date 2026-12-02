@@ -503,9 +503,12 @@ body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizar
   body.tour #wiz{left:max(20px,calc(50% - 330px));width:min(660px,calc(100vw - 40px));bottom:calc(20px + var(--cut,0px));padding:16px 22px 18px}
 }
 body.tour #wizVeil{display:none}
+body.wizard:not(.tour) #wiz{left:50%;top:50%;bottom:auto;right:auto;width:min(500px,calc(100vw - 32px));max-height:calc(100vh - 48px);transform:translate(-50%,-50%);animation:wizin .4s ease}
+@keyframes wizin{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}}
+body.wizard:not(.tour) #wizVeil{-webkit-mask-image:none;mask-image:none;background:rgba(12,12,12,.84)}
 .tbadge{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
 .recmask{-webkit-text-security:disc;text-security:disc}
-.whint{margin-top:14px;font:700 15px/1.35 Montserrat,var(--sys);color:var(--y)}
+.whint{margin:0 0 12px;font:700 15px/1.35 Montserrat,var(--sys);color:var(--y)}
 .whint:empty{display:none}
 .tbadge b{background:var(--y);color:#232323;border-radius:8px;padding:3px 9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;font-size:11.5px}
 body.tour #wiz .wsteps{margin-bottom:12px}
@@ -526,14 +529,14 @@ body.tour.tourmenu #reportNavBtn{box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255
 #tnoteTop.show{display:block}
 #tnote::before{content:"";position:absolute;inset:-50px -60px;background:radial-gradient(closest-side,rgba(10,10,10,.8),rgba(10,10,10,.5) 60%,transparent);z-index:-1}
 #tnoteTop::before{content:"";position:absolute;inset:-50px -60px;background:radial-gradient(closest-side,rgba(10,10,10,.8),rgba(10,10,10,.5) 60%,transparent);z-index:-1}
-#tnote .tp{font:600 25px/1.35 Montserrat,var(--sys);animation:tfade .7s .8s ease backwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
-#tnoteTop .tp{font:600 25px/1.35 Montserrat,var(--sys);animation:tfade .7s .8s ease backwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnote .tp{font:600 25px/1.35 Montserrat,var(--sys);animation:tfade .6s .1s ease backwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnoteTop .tp{font:600 25px/1.35 Montserrat,var(--sys);animation:tfade .6s .1s ease backwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
 #tnote.t0 .tp{font:500 17px/1.4 Montserrat,var(--sys);color:#a9a9a9}
 #tnote.t0 .ts{font-size:16px}
-#tnote .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;animation:tfade .7s 1.45s ease backwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
-#tnoteTop .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;animation:tfade .7s 1.45s ease backwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
-#tnote .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;animation:tfade .7s 1.6s ease backwards}
-#tnoteTop .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;animation:tfade .7s 1.6s ease backwards}
+#tnote .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;animation:tfade .6s .6s ease backwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnoteTop .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;animation:tfade .6s .6s ease backwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnote .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;animation:tfade .6s .9s ease backwards}
+#tnoteTop .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;animation:tfade .6s .9s ease backwards}
 #tnote svg{position:absolute;overflow:visible}
 #tnoteTop svg{position:absolute;overflow:visible}
 #tnote svg path,.tlabel svg path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;animation:tdraw .8s .05s ease backwards}
@@ -546,6 +549,8 @@ body.tour.tourmenu #reportNavBtn{box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255
 body.tourall .tlabel{display:block;opacity:.85;transition:opacity .35s}
 body.tourall .block{pointer-events:auto}
 body.tourall .block>*:not(.tlabel){opacity:.5}
+body.tourpre.tourall .block>*:not(.tlabel){opacity:1}
+body.tourpre.tourall .tlabel{opacity:0}
 body.tourall .block:hover>*:not(.tlabel){opacity:1}
 body.tourall .block:hover .panel{box-shadow:0 0 0 2px rgba(255,200,0,.55),0 0 90px rgba(255,200,0,.22),var(--shadow)}
 body.tourall .block:hover .tlabel{opacity:1}
@@ -773,9 +778,9 @@ addEventListener('resize', applyCut); setInterval(applyCut, 1500);
 function safeArea() {
   const W = innerWidth, H = innerHeight - cutPx;
   let left = W > 980 ? 352 : 20, right = W > 980 ? 72 : 20;
-  if (wizMode) { left = W > 980 ? 480 : 20; right = 20; }
+  if (wizMode) { left = 20; right = 20; }
   if (S.tour) { left = 20; right = 20; }
-  const bottom = S.tour ? (W <= 980 ? 300 : 150) : wizMode && W <= 980 ? 300 : (wizMode ? 24 : 72);
+  const bottom = S.tour ? (W <= 980 ? 300 : 150) : wizMode ? 24 : 72;
   const top = (wizMode ? 84 : 132) + (wizMode ? 0 : ($('banners').offsetHeight ? $('banners').offsetHeight + 12 : 0));
   return {x:left, y:top, w:Math.max(320, W - left - right), h:Math.max(300, H - top - bottom)};
 }
@@ -2189,15 +2194,20 @@ async function openTour(first) {
   try { await Promise.race([document.fonts.load('600 20px Montserrat', 'Привет'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   if (!S.tour) return;
   const to = camFor('all');
-  let from = hidden ? to : cam;
+  let from = cam;
+  if (hidden) { // старт крупно на главной, потом плавный отъезд на весь стол
+    const c = camFor('home'), a = safeArea(), cx = a.x + a.w / 2, cy = a.y + a.h / 2, wx = (cx - c.x) / c.s, wy = (cy - c.y) / c.s, s2 = c.s * 1.5;
+    from = {s:s2, x:cx - wx * s2, y:cy - wy * s2};
+    document.body.classList.add('tourpre');
+  }
   const finish = () => {
-    if (!S.tour) return; S.tour.ready = true;
+    if (!S.tour) return; S.tour.ready = true; document.body.classList.remove('tourpre');
     $('wiz').hidden = false; tourPlace(); tourVoice();
   };
   cam = from; apply(); void w.offsetWidth;
   if (hidden) { w.style.transition = 'opacity 1s ease'; w.style.opacity = '1'; setTimeout(() => { w.style.transition = ''; w.style.opacity = ''; }, 1100); }
   let fin = false; const finishOnce = () => { if (fin || !S.tour) return; fin = true; if (S.tour.i === 0) { cam = camFor('all'); apply(); } finish(); };
-  if (!motion) { cam = to; apply(); finishOnce(); } else if (hidden) { cam = to; apply(); setTimeout(finishOnce, 900); } else { tourTween(from, to, 2800, finishOnce); setTimeout(finishOnce, 3100); }
+  if (!motion) { cam = to; apply(); finishOnce(); } else { tourTween(from, to, 2800, finishOnce); setTimeout(finishOnce, 3100); }
   await tourProbe(); if (S.tour) renderTour();
 }
 function tourGo(i) {
@@ -2206,12 +2216,12 @@ function tourGo(i) {
   $('tnote').classList.remove('show'); $('tnoteTop').classList.remove('show'); clearTimeout(tourTimer);
   renderTour(); BL.forEach(b => $('b-' + b).classList.toggle('far', st.t !== 'all' && (!!st.hl || b !== st.t)));
   smoothTo(tourCamFor(st), 1300); try { tourVoice(); } catch (e) {}
-  tourTimer = setTimeout(tourPlace, motion ? 1350 : 0);
+  tourTimer = setTimeout(tourPlace, motion ? 600 : 0);
 }
 function tourEnd(setup) {
   tourStopVoice(); clearTimeout(tourTimer); const first = S.tour && S.tour.first;
   tourDemoOff(); $('world').style.opacity = ''; $('wiz').hidden = true; $('tnote').classList.remove('show'); $('tnoteTop').classList.remove('show'); S.tour = null; wizMode = false;
-  document.body.classList.remove('wizard', 'tour', 'tourall', 'tourtop', 'tourmenu');
+  document.body.classList.remove('tourpre', 'wizard', 'tour', 'tourall', 'tourtop', 'tourmenu');
   saveSetting({tourSeen:true});
   loadLib(); loadSavedPurchases(); pollDevices();
   if (setup && first) { openWizard(); return; }
@@ -2235,9 +2245,9 @@ function wizSteps() { const a = S.os === 'windows' ? ['hello','driver','login','
 function wizTarget() { const st = S.wiz && S.wiz.step; return st === 'hello' ? 'all' : st === 'login' ? 'home' : st === 'done' ? 'catalog' : 'home'; }
 function openWizard() {
   S.wiz = {i:0, step:wizSteps()[0]}; wizMode = true; document.body.classList.add('wizard');
-  $('wiz').hidden = false; $('wizVeil').hidden = false; layout(); renderWizard(); focusBlock('all', 0);
+  $('wiz').hidden = false; $('wizVeil').hidden = false; layout(); renderWizard(); focusBlock('all', 900);
 }
-function wizGo(i) { const st = wizSteps(); S.wiz.i = Math.max(0, Math.min(i, st.length - 1)); S.wiz.step = st[S.wiz.i]; renderWizard(); const t = wizTarget(); BL.forEach(b => $('b-' + b).classList.toggle('far', t !== 'all' && b !== t)); smoothTo(camFor(t), 1300); }
+function wizGo(i) { const st = wizSteps(); S.wiz.i = Math.max(0, Math.min(i, st.length - 1)); S.wiz.step = st[S.wiz.i]; renderWizard(); }
 function wizNext() { wizGo(S.wiz.i + 1); }
 function wizBack() { wizGo(S.wiz.i - 1); }
 function wizClose() {
@@ -2290,7 +2300,7 @@ function renderWizard() {
   const hint = {hello:'Нажми «Начать»', driver:driverOK() ? 'Нажми «Дальше»' : 'Нажми «Установить драйвер Apple»', usbmux:'Нажми «Дальше»',
     login:on2 ? 'Нажми «Дальше»' : 'Войди в свой Apple ID ниже', iphone:trusted ? 'Нажми «Дальше»' : 'Подключи iPhone кабелем и нажми «Доверять» на телефоне', done:'Нажми «Начать пользоваться»'}[w.step] || '';
   const head = `<div class="tbadge"><b>Первоначальная настройка</b><span>шаг ${w.i + 1} из ${st.length}</span></div>`;
-  $('wiz').innerHTML = head + top + body.replace(/^(<h3>.*?<\/h3>)/, '$1') + `<div class="whint">${hint ? '👉 ' + hint : ''}</div><div class="wnav">${nav}</div>`;
+  $('wiz').innerHTML = head + top + body.replace(/^(<h3>.*?<\/h3>)/, '$1' + (hint ? `<div class="whint">👉 ${hint}</div>` : '')) + `<div class="wnav">${nav}</div>`;
   if (w.step === 'login' && !(S.account && S.account.loggedIn) && !S.linkState) checkAppleLink();
 }
 
