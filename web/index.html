@@ -516,33 +516,35 @@ body.tour.tourtop #top,body.tour.tourmenu #menu{opacity:1;z-index:36;pointer-eve
 body.tour.tourtop #top{box-shadow:0 0 0 3px var(--y),0 0 60px rgba(255,200,0,.35);border-radius:20px}
 body.tour.tourmenu #reportNavBtn{box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255,200,0,.4);border-radius:14px}
 /* подписи тура */
-#tnote{position:fixed;z-index:34;pointer-events:none;display:none;color:#fff}
-#tnoteTop{position:fixed;z-index:34;pointer-events:none;display:none;color:#fff}
+#tnote{position:fixed;z-index:34;pointer-events:none;display:none;color:#fff;transform:translateZ(0);will-change:transform}
+#tnoteTop{position:fixed;z-index:34;pointer-events:none;display:none;color:#fff;transform:translateZ(0);will-change:transform}
 #tnote.show{display:block}
 #tnoteTop.show{display:block}
 #tnote::before{content:"";position:absolute;inset:-50px -60px;background:radial-gradient(closest-side,rgba(10,10,10,.8),rgba(10,10,10,.5) 60%,transparent);z-index:-1}
 #tnoteTop::before{content:"";position:absolute;inset:-50px -60px;background:radial-gradient(closest-side,rgba(10,10,10,.8),rgba(10,10,10,.5) 60%,transparent);z-index:-1}
-#tnote .tp{font:600 25px/1.35 Montserrat,var(--sys);opacity:0;animation:tfade .6s .35s ease forwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
-#tnoteTop .tp{font:600 25px/1.35 Montserrat,var(--sys);opacity:0;animation:tfade .6s .35s ease forwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnote .tp{font:600 25px/1.35 Montserrat,var(--sys);animation:tfade .6s .35s ease backwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnoteTop .tp{font:600 25px/1.35 Montserrat,var(--sys);animation:tfade .6s .35s ease backwards;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.7)}
 #tnote.t0 .tp{font:500 17px/1.4 Montserrat,var(--sys);color:#a9a9a9}
 #tnote.t0 .ts{font-size:16px}
-#tnote .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;opacity:0;animation:tfade .6s .9s ease forwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
-#tnoteTop .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;opacity:0;animation:tfade .6s .9s ease forwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
-#tnote .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;opacity:0;animation:tfade .6s 1.1s ease forwards}
-#tnoteTop .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;opacity:0;animation:tfade .6s 1.1s ease forwards}
+#tnote .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;animation:tfade .6s .9s ease backwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnoteTop .ts{margin-top:12px;font:500 17px/1.45 Montserrat,var(--sys);color:#cfcfcf;animation:tfade .6s .9s ease backwards;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#tnote .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;animation:tfade .6s 1.1s ease backwards}
+#tnoteTop .thint{margin-top:14px;font:500 15px/1.4 Montserrat,var(--sys);color:#b9b9b9;animation:tfade .6s 1.1s ease backwards}
 #tnote svg{position:absolute;overflow:visible}
 #tnoteTop svg{position:absolute;overflow:visible}
-#tnote svg path,.tlabel svg path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:tdraw .8s .1s ease forwards}
-#tnoteTop svg path,{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:tdraw .8s .1s ease forwards}
-@keyframes tdraw{to{stroke-dashoffset:0}}
+#tnote svg path,.tlabel svg path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;animation:tdraw .8s .1s ease backwards}
+@keyframes tdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes tfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.tlabel{display:none;position:absolute;left:0;right:0;top:calc(var(--tl,100px) * -2.15);text-align:center;color:#fff;pointer-events:none;z-index:5}
+.tlabel{display:none;position:absolute;left:0;right:0;top:calc(var(--tl,100px) * -2.05);text-align:center;color:#fff;pointer-events:none;z-index:5}
 .tlabel span{display:inline-block;font:500 calc(var(--tl,100px) * .58)/1 Montserrat,var(--sys);text-shadow:0 4px 30px rgba(0,0,0,.7);white-space:nowrap}
-.tlabel svg{display:block;margin:calc(var(--tl,100px) * .04) auto 0;height:calc(var(--tl,100px) * .42);width:auto;overflow:visible}
+.tlabel svg{display:block;margin:calc(var(--tl,100px) * .04) auto 0;height:calc(var(--tl,100px) * 1.15);width:auto;overflow:visible}
 .tlabel svg path{stroke-width:5}
 body.tourall .tlabel{display:block;opacity:.85;transition:opacity .35s}
-body.tourall .block{pointer-events:none}
-body.tourall .block>*:not(.tlabel){filter:brightness(.45) saturate(.7)}
+body.tourall .block{pointer-events:auto}
+body.tourall .block>*:not(.tlabel){filter:brightness(.45) saturate(.7);transition:filter .35s}
+body.tourall .block:hover>*:not(.tlabel){filter:none}
+body.tourall .block:hover .panel{box-shadow:0 0 0 2px rgba(255,200,0,.55),0 0 90px rgba(255,200,0,.22),var(--shadow)}
+body.tourall .block:hover .tlabel{opacity:1}
 body.tourall.flying .tlabel{opacity:0!important;transition:none}
 .tlabel.h{top:calc(var(--tl,100px) * -1.15)}.tlabel.h svg{display:none}
 .tlabel.r{text-align:right}.tlabel.r svg{margin-right:calc(var(--tl,100px) * .6);margin-left:auto}
@@ -2068,7 +2070,7 @@ async function quitApp() {
 /* ================= экскурсия по столу (до мастера настройки) ================= */
 // Тексты — основа, правятся здесь. t — какой блок показать, hl — что подсветить на тёмном фоне (top — поиск, menu — кнопка в меню).
 const TOUR = [
-  {t:'all', top:'Это программа для возврата приложений на твой iPhone. ⚡|Верну любое приложение из истории твоего Apple ID.', p:'Давай пройдём по основному принципу работы.'},
+  {t:'all', top:'Это программа для возврата приложений на твой iPhone. ⚡|Вернёт любое приложение из истории твоего Apple ID.', p:'Давай пройдём по основному принципу работы.'},
   {t:'home', side:'R', p:'Здесь будет твой iPhone.|Подключи его кабелем, и он появится на экране.'},
   {t:'home', p:'Здесь ищешь приложение.|Пиши название, как помнишь, опечатки прощаю.', hl:'top'},
   {t:'catalog', side:'L', p:'Здесь замаскированные приложения.|Российские, под чужими именами. Видно, есть ли оно в App Store или уже удалили.'},
@@ -2201,7 +2203,7 @@ function tourGo(i) {
   const st = TOUR[S.tour.i];
   $('tnote').classList.remove('show'); $('tnoteTop').classList.remove('show'); clearTimeout(tourTimer);
   renderTour(); BL.forEach(b => $('b-' + b).classList.toggle('far', st.t !== 'all' && (!!st.hl || b !== st.t)));
-  flyTo(tourCamFor(st), SPEED); tourVoice();
+  flyTo(tourCamFor(st), SPEED); try { tourVoice(); } catch (e) {}
   tourTimer = setTimeout(tourPlace, 350);
 }
 function tourEnd(setup) {
