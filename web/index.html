@@ -1478,7 +1478,7 @@ function renderPurchases() {
   const busy = !!S.purchasesLoading;
   const mode = S.purchasesLoading ? S.purchasesLoading.mode : S.purchases ? S.purchMode : '';
   const savedAt = !S.purchasesLoading && S.purchases && S.purchSaved ? new Date(S.purchSaved * 1000) : null;
-  $('pTools').innerHTML = `<div class="seg"><button class="${mode === '90' ? 'on' : ''}" onclick="loadPurchases(false)" ${busy ? 'disabled' : ''}>За 90 дней</button><button class="${mode === 'all' ? 'on' : ''}" onclick="loadPurchases(true)" ${busy ? 'disabled' : ''}>Вся история</button></div><input class="field" id="pf" placeholder="Фильтр" oninput="renderPurchaseList()" style="flex:1;max-width:240px">${S.devApps ? '<button class="btn ghost" onclick="updateAllOld()">Обновить всё устаревшее</button>' : ''}<button class="btn ghost" onclick="$('listPick').click()" title="Файл со строками «Название: ID» — например, подборка из канала">Проверить список .txt…</button>${savedAt ? `<span style="color:var(--faint);font-size:12.5px;width:100%">Список от ${savedAt.toLocaleDateString('ru-RU')} ${savedAt.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}. Купил что-то новое — нажми ещё раз, список обновится.</span>` : ''}`;
+  $('pTools').innerHTML = `<div class="seg"><button class="${mode === '90' ? 'on' : ''}" onclick="loadPurchases(false)" ${busy ? 'disabled' : ''}>За 90 дней</button><button class="${mode === 'all' ? 'on' : ''}" onclick="loadPurchases(true)" ${busy ? 'disabled' : ''}>Вся история</button></div><input class="field" id="pf" placeholder="Фильтр" oninput="renderPurchaseList()" style="flex:1;max-width:240px">${S.devApps ? '<button class="btn ghost" onclick="updateAllOld()">Обновить всё устаревшее</button>' : ''}<button class="btn ghost" onclick="$('listPick').click()" title="Выбери файл .txt со списком приложений (в каждой строке «Название: номер»). Покажу, какие из них есть на твоём Apple ID, и ты скачаешь их разом">Скачать по списку из файла…</button>${savedAt ? `<span style="color:var(--faint);font-size:12.5px;width:100%">Список от ${savedAt.toLocaleDateString('ru-RU')} ${savedAt.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}. Купил что-то новое — нажми ещё раз, список обновится.</span>` : ''}`;
   const tabs = S.devApps ? [['all','Все'],['missing','Нет на iPhone'],['on','На iPhone'],['old','Можно обновить'],['gone','Удалённые из App Store']] : [['all','Все'],['gone','Удалённые из App Store']];
   $('pTabs').innerHTML = S.purchases && !(S.purchasesLoading && S.purchasesLoading.mode !== 'all') ? tabs.map(([k, l]) => `<button class="chip ${S.ptab === k ? 'on' : ''}" onclick="S.ptab='${k}';renderPurchases()">${l}</button>`).join('') : '';
   const b = $('pBody');
@@ -1750,7 +1750,7 @@ async function startBatch() {
 }
 function renderBatch() {
   const b = S.batch; if (!b) return;
-  $('batchT').textContent = b.mode === 'list' ? 'Проверка списка: ' + b.file : 'Сохранить удалённое в библиотеку';
+  $('batchT').textContent = b.mode === 'list' ? 'Список из файла: ' + b.file : 'Сохранить удалённое в библиотеку';
   if (b.stage < 3) {
     const pct = b.stage === 1 ? Math.round(b.yi / b.ny * 100) : b.total ? Math.round(b.checked / b.total * 100) : 0;
     $('batchBody').innerHTML = `<p class="lede">${b.mode === 'list' ? `Проверяю список «${esc(b.file)}» (${b.list.length} ${plural(b.list.length,'приложение','приложения','приложений')}) по истории твоего Apple ID.` : 'Ищу в твоих покупках приложения, которых уже нет в App Store.'}</p>
