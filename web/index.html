@@ -881,6 +881,7 @@ function focusBlock(k, ms = SPEED) {
 }
 document.querySelectorAll('.block').forEach(b => b.addEventListener('click', e => {
   if (justDragged) { e.stopPropagation(); e.preventDefault(); return; }
+  if (e.target.type === 'file') return; // выбор файла из соседнего блока (например «Проверить список .txt» лежит в библиотеке) не должен переносить на тот блок
   if (!b.classList.contains('far') || wizMode) return;
   e.stopPropagation(); e.preventDefault(); const k = b.id.slice(2); if (k !== 'detail') showView(k); else showView('detail');
 }, true));
