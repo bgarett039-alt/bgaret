@@ -494,6 +494,22 @@ func (t *Tools) Purchases(ctx context.Context, mode string) ([]StoreApp, error) 
 	return apps, nil
 }
 
+// Purchase добавляет бесплатное приложение в историю покупок Apple ID, ничего не скачивая.
+func (t *Tools) Purchase(ctx context.Context, id string) error {
+	out, code, err := t.Run(ctx, "", t.Ipatool, "purchase", "-i", id)
+	if err != nil {
+		return err
+	}
+	low := strings.ToLower(out)
+	if strings.Contains(low, "paid apps") {
+		return errors.New("приложение платное — программа добавляет только бесплатные")
+	}
+	if code != 0 || strings.Contains(out, "Error:") || strings.Contains(out, "Purchase error") || strings.Contains(out, "Unknown application") {
+		return errors.New(lastLines(out, 3))
+	}
+	return nil
+}
+
 var reQuotedNum = regexp.MustCompile(`"(\d+)"`)
 
 func (t *Tools) Versions(ctx context.Context, id string) ([]string, error) {

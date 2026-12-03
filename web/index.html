@@ -1568,9 +1568,14 @@ async function reloadLists() {
 }
 
 /* ================= карточка приложения: камера подлетает ================= */
+// новые маскировки — сверху: сначала по дате добавления в каталог, без даты — по номеру (у новых он больше)
+function newestFirst(apps) {
+  return apps.slice().sort((a, b) => (b.added || '').localeCompare(a.added || '') || (Number(b.id) - Number(a.id)));
+}
 function openBrand(i, pickId, from) {
-  const b = S.catalog.brands[i], v = b.apps.find(x => x.id === pickId) || b.apps[0];
-  S.detail = {brand:b.brand, variants:b.apps, id:v.id, name:v.name, store:v.store, versions:null, verSel:'', meta:{}};
+  const b = S.catalog.brands[i], apps = newestFirst(b.apps), orig = apps.find(x => !x.store), oi = orig && S.info[orig.id];
+  const v = apps.find(x => x.id === pickId) || (oi && oi.known && oi.inStore ? orig : apps[0]);
+  S.detail = {brand:b.brand, variants:apps, id:v.id, name:v.name, store:v.store, versions:null, verSel:'', meta:{}};
   openDetail(from || 'catalog');
 }
 function openApp(id, name, from) {
@@ -1620,6 +1625,7 @@ function renderDetail(scrollTop) {
     const what = newer ? `Обновить до ${esc(inf.version)}` : wantVer ? `Скачать версию ${esc(wantVer)}` : '';
     side += dev ? `<button class="btn wide" onclick="download(${js(d.id)}, ${js(d.name)}, ${js(d.verSel)}, ${js(label)}, true)">${what ? what + ' и поставить' : 'Скачать и поставить на ' + esc(dev.name)}</button>` : '';
     side += `<button class="btn ${dev ? 'ghost' : ''} wide" onclick="download(${js(d.id)}, ${js(d.name)}, ${js(d.verSel)}, ${js(label)})">${what ? what + ' в библиотеке' : 'Скачать в библиотеку'}</button>`;
+    if (inf.known && inf.inStore) side += `<button class="btn ghost sm" style="align-self:center" title="Бесплатное приложение запишется в историю покупок твоего Apple ID, но ничего не скачается. Потом его можно будет скачать в любой момент, даже если оно пропадёт из App Store" onclick="addToAppleId(${js(d.id)}, ${js(d.brand)})">Добавить в мой Apple ID</button>`;
     if (libF && dev) side += `<button class="btn ghost sm" style="align-self:center" onclick="installFile(${js(libF.file)}, ${js(d.brand)}, ${js(libF.minOS || '')}, ${js(d.id)})">Поставить версию ${esc(libF.version || 'из библиотеки')}</button>`;
   }
   side += `${inf.known && inf.inStore ? `<a class="btn ghost wide" href="https://apps.apple.com/ru/app/id${esc(d.id)}" target="_blank" rel="noopener">Открыть в App Store</a>` : ''}
@@ -1653,6 +1659,14 @@ function renderDetailJobs() {
 // повторные нажатия, пока первое ещё обрабатывается, игнорируем
 const clickBusy = new Set();
 function once(key) { if (clickBusy.has(key)) return false; clickBusy.add(key); setTimeout(() => clickBusy.delete(key), 2500); return true; }
+async function addToAppleId(id, name) {
+  if (!requireLogin() || !once('p:' + id)) return;
+  try {
+    await api('/api/purchase', {json:{ID:id}});
+    S.purchases = null; S.purchasesAll = false;
+    toast('Добавлено в твой Apple ID', '«' + name + '» теперь в «Моих покупках» — скачать можно в любой момент', {icon:ICON_OK, color:'var(--ok)'});
+  } catch (e) { toast('Не получилось добавить', e.message, {icon:ICON_ERR, color:'var(--err)'}); }
+}
 async function download(id, name, versionId, versionLabel, andInstall, batch) {
   if (!requireLogin()) return;
   if (!batch && !once('d:' + id + ':' + (versionId || '') + ':' + !!andInstall)) return;

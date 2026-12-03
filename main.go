@@ -652,6 +652,30 @@ func (s *Server) handleVersions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]interface{}{"versions": ids})
 }
 
+func (s *Server) handlePurchase(w http.ResponseWriter, r *http.Request) {
+	if !s.needTools(w) {
+		return
+	}
+	var body struct{ ID string }
+	if r.Method != http.MethodPost || json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&body) != nil || !validID(body.ID) {
+		writeErr(w, http.StatusBadRequest, "неверный ID")
+		return
+	}
+	s.authMu.RLock()
+	defer s.authMu.RUnlock()
+	ctx, cancel := s.ctx(r, 2*time.Minute)
+	defer cancel()
+	if err := s.tools.Purchase(ctx, body.ID); err != nil {
+		writeErr(w, http.StatusBadGateway, withHint(err.Error()))
+		return
+	}
+	// история покупок изменилась — прошлый список больше не актуален
+	s.purchMu.Lock()
+	s.purchCache = map[string][]StoreApp{}
+	s.purchMu.Unlock()
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
 func (s *Server) handleVersionMeta(w http.ResponseWriter, r *http.Request) {
 	if !s.needTools(w) {
 		return
@@ -1225,6 +1249,7 @@ func main() {
 			writeJSON(w, map[string]bool{"ok": true})
 		},
 		"/api/versions":    s.handleVersions,
+		"/api/purchase":    s.handlePurchase,
 		"/api/version":     s.handleVersionMeta,
 		"/api/download":    s.handleDownload,
 		"/api/files":       s.handleFiles,
