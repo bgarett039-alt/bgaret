@@ -1865,7 +1865,7 @@ function jobCard(j) {
   const last = running || queued ? (j.detail || (j.log||[]).slice(-1)[0] || 'Запускаю…') : failed && j.hint ? j.hint : j.result;
   return `<div class="job ${j.status}"><div class="t"><span class="st">${j.status === 'done' ? '✓' : failed ? '!' : ''}</span><b title="${esc(j.title)}">${esc(j.title.replace(/^Загрузка: /, ''))}</b>${running && !indet ? `<span class="pct">${Math.floor(j.progress)}%</span>` : ''}${!running && !queued ? `<button class="x" onclick="S.hidden.add(${j.id});renderQueue()" aria-label="Скрыть">×</button>` : ''}</div>
     ${running || queued ? `<div class="bar ${indet ? 'indet' : ''}"><i style="width:${indet ? 30 : Math.max(2, j.progress)}%"></i></div>` : ''}
-    <div class="l">${esc(last)}</div>${running && /по Wi‑Fi/.test(j.detail || '') ? '<div class="tech" style="font-family:inherit">По Wi‑Fi 200 МБ идут 2–4 минуты — это нормально. По кабелю в разы быстрее.</div>' : ''}${failed && j.hint ? `<div class="tech">Ответ Apple: ${esc(j.result)}</div><button class="btn ghost sm" style="margin-top:8px" onclick="openReport()">Сообщить о проблеме</button>` : ''}</div>`;
+    <div class="l">${esc(last)}</div>${(running || queued) && j.kind === 'download' && j.phase !== 'install' ? `<button class="btn ghost sm" style="margin-top:8px" onclick="event.stopPropagation();cancelJob(${j.id}, this)">Отменить</button>` : ''}${running && /по Wi‑Fi/.test(j.detail || '') ? '<div class="tech" style="font-family:inherit">По Wi‑Fi 200 МБ идут 2–4 минуты — это нормально. По кабелю в разы быстрее.</div>' : ''}${failed && j.hint ? `<div class="tech">Ответ Apple: ${esc(j.result)}</div><button class="btn ghost sm" style="margin-top:8px" onclick="openReport()">Сообщить о проблеме</button>` : ''}</div>`;
 }
 function batchCards() {
   const tags = [...new Set(S.jobs.filter(j => j.batch && j.batch.startsWith('batch-')).map(j => j.batch))];
@@ -1875,6 +1875,7 @@ function batchCards() {
     return `<div class="job batch"><div class="t"><b>Сохраняю удалённое</b>${!left ? `<button class="x" onclick="S.hidden.add('${tag}');renderQueue()">×</button>` : `<span class="pct">${done + err} из ${total}</span>`}</div>
       <div class="bar"><i style="width:${Math.max(3, (done + err) / total * 100)}%"></i></div>
       <div class="l">Скачано ${done}${err ? `, не получилось ${err}` : ''}${left ? `, осталось ${left}` : ' — готово'}</div>
+      ${left ? `<button class="btn ghost sm" style="margin-top:8px" onclick="cancelBatch('${tag}', this)">Отменить всё, что осталось (${left})</button>` : ''}
       ${!left && err ? `<button class="btn ghost sm" style="margin-top:8px" onclick="retryFailed('${tag}')">Повторить неудачные (${err})</button>` : ''}</div>`;
   }).join('');
 }
@@ -1975,10 +1976,27 @@ function renderQueue() {
   if (!dlOpen) return;
   const thanks = S.showThanks ? `<div class="job tgc"><div class="t"><b>Получилось!</b><button class="x" onclick="closeThanks()">×</button></div><div class="l">Новые маскировки и инструкции, как их вернуть, выходят в канале «Дима Крохобор».</div><a class="btn sm" style="margin-top:9px;background:#fff;color:#1679AD" href="${esc(S.channel)}" target="_blank" rel="noopener" onclick="closeThanks()">Подписаться</a></div>` : '';
   const groups = groupHistory(hist).slice(0, 40);
-  $('dl').innerHTML = `<div class="dh"><b>Загрузки и установка</b>${hist.length ? '<button class="lnk" onclick="clearHist()">Очистить историю</button>' : ''}<button class="xbtn" style="width:30px;height:30px;font-size:15px" onclick="toggleDl(false)" aria-label="Свернуть" title="Свернуть — загрузки продолжатся, прогресс виден на кнопке">×</button></div>`
+  const activeDl = S.jobs.filter(j => j.kind === 'download' && j.phase !== 'install' && (j.status === 'running' || j.status === 'queued'));
+  $('dl').innerHTML = `<div class="dh"><b>Загрузки и установка</b>${activeDl.length > 1 ? '<button class="lnk" onclick="cancelAllJobs(this)">Отменить все</button>' : ''}${hist.length ? '<button class="lnk" onclick="clearHist()">Очистить историю</button>' : ''}<button class="xbtn" style="width:30px;height:30px;font-size:15px" onclick="toggleDl(false)" aria-label="Свернуть" title="Свернуть — загрузки продолжатся, прогресс виден на кнопке">×</button></div>`
     + thanks + batchCards() + active.map(jobCard).join('')
     + (groups.length ? `<div class="hlabel">История</div>` + groups.map(histRow).join('') + '<div class="hint2">Нажми на строку — откроется приложение. Смахни влево, чтобы убрать.</div>'
       : (!active.length ? '<div class="empty" style="padding:24px 8px"><b>Пока пусто</b>Здесь появятся загрузки и установки.</div>' : ''));
+}
+/* отмена загрузок: идущую и стоящую в очереди останавливаем, она исчезает из списка */
+async function cancelJob(id, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Отменяю…'; }
+  try { await api('/api/jobs-cancel?id=' + id, {method:'POST'}); } catch (e) { toast('Не получилось отменить', e.message, {icon:ICON_ERR, color:'var(--err)'}); }
+  pollJobs();
+}
+async function cancelBatch(tag, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Отменяю…'; }
+  try { await api('/api/jobs-cancel?batch=' + encodeURIComponent(tag), {method:'POST'}); } catch (e) { toast('Не получилось отменить', e.message, {icon:ICON_ERR, color:'var(--err)'}); }
+  pollJobs();
+}
+async function cancelAllJobs(btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Отменяю…'; }
+  try { await api('/api/jobs-cancel?all=1', {method:'POST'}); } catch (e) { toast('Не получилось отменить', e.message, {icon:ICON_ERR, color:'var(--err)'}); }
+  pollJobs();
 }
 function closeThanks() { S.showThanks = false; saveSetting({thanksShown:true}); renderQueue(); }
 

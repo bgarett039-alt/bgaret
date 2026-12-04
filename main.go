@@ -80,6 +80,10 @@ type Job struct {
 	Name     string   `json:"name,omitempty"`   // понятное имя приложения
 	Target   string   `json:"target,omitempty"` // на какой iPhone ставим (пусто — только скачать)
 	Phase    string   `json:"phase,omitempty"`  // install — файл уже уходит на iPhone
+
+	ctx       context.Context // отменяется кнопкой «Отменить» (только для загрузок)
+	cancel    context.CancelFunc
+	cancelled bool
 }
 
 type Jobs struct {
@@ -92,6 +96,7 @@ func (j *Jobs) Start(title string, fn func(c *JobCtl) (string, error)) *Job {
 	j.mu.Lock()
 	j.next++
 	job := &Job{ID: j.next, Title: title, Status: "running", Started: time.Now().Unix(), Progress: -1}
+	job.ctx, job.cancel = context.WithCancel(context.Background())
 	switch {
 	case strings.HasPrefix(title, "Загрузка"):
 		job.Kind = "download"
@@ -111,7 +116,17 @@ func (j *Jobs) Start(title string, fn func(c *JobCtl) (string, error)) *Job {
 		res, err := fn(c)
 		j.mu.Lock()
 		job.Finished = time.Now().Unix()
-		if err != nil {
+		job.cancel()
+		if job.cancelled {
+			// человек нажал «Отменить»: задача просто исчезает из списка, без красной ошибки
+			for i, x := range j.list {
+				if x == job {
+					j.list = append(j.list[:i], j.list[i+1:]...)
+					break
+				}
+			}
+			logf("отменено «%s»", job.Title)
+		} else if err != nil {
 			job.Status = "error"
 			job.Result = err.Error()
 			job.Hint = friendly(job.Result + "\n" + strings.Join(job.Log, "\n"))
@@ -137,6 +152,50 @@ func (j *Jobs) Active(match func(*Job) bool) *Job {
 		}
 	}
 	return nil
+}
+
+// Cancel останавливает загрузку (идущую или стоящую в очереди). Установку на iPhone не трогаем — прерывать её опасно.
+func (j *Jobs) Cancel(id int) bool {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	for _, job := range j.list {
+		if job.ID == id && job.Kind == "download" && (job.Status == "running" || job.Status == "queued") && job.Phase != "install" {
+			job.cancelled = true
+			job.cancel()
+			return true
+		}
+	}
+	return false
+}
+
+// CancelAll отменяет все загрузки, которые ещё идут или ждут очереди; возвращает, сколько их было.
+func (j *Jobs) CancelAll() int {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	n := 0
+	for _, job := range j.list {
+		if job.Kind == "download" && (job.Status == "running" || job.Status == "queued") && job.Phase != "install" && !job.cancelled {
+			job.cancelled = true
+			job.cancel()
+			n++
+		}
+	}
+	return n
+}
+
+// CancelBatch отменяет все ещё не законченные загрузки одной пачки («Загрузить всё», «Сохранить удалённое»).
+func (j *Jobs) CancelBatch(tag string) int {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	n := 0
+	for _, job := range j.list {
+		if job.Batch == tag && job.Kind == "download" && (job.Status == "running" || job.Status == "queued") && job.Phase != "install" && !job.cancelled {
+			job.cancelled = true
+			job.cancel()
+			n++
+		}
+	}
+	return n
 }
 
 // Remove убирает законченную задачу из истории; ClearFinished — все законченные.
@@ -812,12 +871,16 @@ func (s *Server) enqueue(req DLReq) *Job {
 		defer s.queueEdit(func(m map[string]DLReq) { delete(m, req.Key) })
 		logf := c.Log
 		c.Queue("В очереди…")
-		s.dlSem <- struct{}{}
+		select {
+		case s.dlSem <- struct{}{}:
+		case <-c.job.ctx.Done():
+			return "", fmt.Errorf("отменено")
+		}
 		defer func() { <-s.dlSem }()
 		c.Run()
 		s.authMu.RLock()
 		defer s.authMu.RUnlock()
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
+		ctx, cancel := context.WithTimeout(c.job.ctx, 2*time.Hour)
 		defer cancel()
 		acc := s.tools.AuthInfo(ctx)
 		if !acc.LoggedIn {
@@ -1404,6 +1467,18 @@ func main() {
 		},
 		"/api/jobs": func(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]interface{}{"jobs": s.jobs.Snapshot()})
+		},
+		"/api/jobs-cancel": func(w http.ResponseWriter, r *http.Request) {
+			if tag := r.URL.Query().Get("batch"); tag != "" {
+				writeJSON(w, map[string]int{"cancelled": s.jobs.CancelBatch(tag)})
+				return
+			}
+			if r.URL.Query().Get("all") == "1" {
+				writeJSON(w, map[string]int{"cancelled": s.jobs.CancelAll()})
+				return
+			}
+			id, _ := strconv.Atoi(r.URL.Query().Get("id"))
+			writeJSON(w, map[string]bool{"cancelled": s.jobs.Cancel(id)})
 		},
 		"/api/jobs-remove": func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Query().Get("all") == "1" {
