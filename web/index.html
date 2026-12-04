@@ -1186,8 +1186,15 @@ function renderPhone() {
   $('stB').innerHTML = st === 'ok' ? '' : `<button class="btn ghost sm" onclick="openHelp('trust')">${st === 'trust' ? 'Не появляется «Доверять»?' : 'Как подключить'}</button>`;
 }
 let lastDevState = null;
-async function pollDevices() {
-  if (S.tour) return;
+let pollBusy = null;
+function pollDevices() {
+  /* если прошлый опрос ещё идёт (на Windows он медленный) — не запускаем второй, ждём тот же */
+  if (S.tour) return Promise.resolve();
+  if (pollBusy) return pollBusy;
+  pollBusy = pollDevices1().finally(() => { pollBusy = null; });
+  return pollBusy;
+}
+async function pollDevices1() {
   try { S.devices = (await api('/api/devices')).devices || []; } catch (e) { S.devices = []; }
   const d = S.devices[0], st = !d ? 'none' : d.trusted ? 'ok' : 'trust';
   if (lastDevState !== null && st !== lastDevState) {
@@ -1694,7 +1701,7 @@ async function installFile(file, name, minOS, id) {
   if (!once('i:' + file)) return;
   if (!driverOK()) { showView('home'); toast('Нужен драйвер Apple', 'Кнопка установки — на Главной', {icon:ICON_PHONE, color:'var(--y)'}); return; }
   toast('Готовлю установку', (name || file) + ': проверяю iPhone…', {appId:id, file, name});
-  await pollDevices();
+  if (!S.devices.some(d => d.trusted)) await pollDevices();   // телефон уже известен — не ждём новый опрос, ставим сразу
   const ready = S.devices.filter(d => d.trusted);
   if (!ready.length) return needPhone();
   if (ready.length === 1) return install(file, ready[0], minOS, name, id);
