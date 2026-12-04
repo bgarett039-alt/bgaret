@@ -2284,6 +2284,9 @@ function wizGo(i) { const st = wizSteps(); S.wiz.i = Math.max(0, Math.min(i, st.
 function wizNext() { wizGo(S.wiz.i + 1); }
 function wizBack() { wizGo(S.wiz.i - 1); }
 function wizClose() {
+  if (S.os === 'windows' && S.wizLnk !== false) {
+    api('/api/desktop-shortcut', {method:'POST'}).then(() => toast('Ярлык на рабочем столе', 'Теперь программу можно открыть с рабочего стола', {icon:ICON_OK, color:'var(--ok)'})).catch(() => toast('Ярлык не создался', 'Откроешь программу из папки как обычно', {icon:ICON_ERR, color:'var(--err)'}));
+  }
   S.linkState = null; $('wiz').hidden = true; $('wizVeil').hidden = true; S.wiz = null; wizMode = false; document.body.classList.remove('wizard');
   saveSetting({wizardDone:true, guideSeen:true, wizardVer:2}); layout(); renderBanners(); renderAll(); showView('home');
 }
@@ -2326,6 +2329,7 @@ function renderWizard() {
     items.push([!!readyDevice(), 'iPhone', readyDevice() ? readyDevice().name : 'подключишь, когда будешь ставить']);
     body = `<h3>Готово!</h3><p class="lede">Дальше открой каталог российских приложений. Поиск — ${KEY}.</p>
       ${items.map(([ok, t, s]) => `<div class="bigstat ${ok ? 'ok' : 'wait'}"><div class="d">${ok ? '✓' : '!'}</div><div><b>${t}</b><span>${esc(s)}</span></div></div>`).join('')}
+      ${S.os === 'windows' ? `<label class="chk" style="display:flex;gap:10px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" ${S.wizLnk === false ? '' : 'checked'} onchange="S.wizLnk = this.checked"><span>Добавить ярлык на рабочий стол</span></label>` : ''}
       <div class="note blue" style="margin-top:10px"><b>Совет:</b> нажми на Главной «Сохранить удалённое» — программа найдёт в покупках всё, что уже убрали из App Store, и сохранит в библиотеку.</div>`;
     nav = back + '<span class="grow"></span><button class="btn" onclick="wizClose()">Начать пользоваться</button>';
   }

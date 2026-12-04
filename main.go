@@ -676,6 +676,20 @@ func (s *Server) handlePurchase(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]bool{"ok": true})
 }
 
+func (s *Server) handleDesktopShortcut(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "только POST")
+		return
+	}
+	if err := createDesktopShortcut(); err != nil {
+		logf("ярлык на рабочий стол: ошибка: %v", err)
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	logf("ярлык на рабочий стол создан")
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
 func (s *Server) handleVersionMeta(w http.ResponseWriter, r *http.Request) {
 	if !s.needTools(w) {
 		return
@@ -1248,15 +1262,16 @@ func main() {
 			openWindow(s.pageURL, s.cfgDir)
 			writeJSON(w, map[string]bool{"ok": true})
 		},
-		"/api/versions":    s.handleVersions,
-		"/api/purchase":    s.handlePurchase,
-		"/api/version":     s.handleVersionMeta,
-		"/api/download":    s.handleDownload,
-		"/api/files":       s.handleFiles,
-		"/api/devices":     s.handleDevices,
-		"/api/install":     s.handleInstall,
-		"/api/open-folder": s.handleOpenFolder,
-		"/api/library-dir": s.handleLibraryDir,
+		"/api/versions":         s.handleVersions,
+		"/api/purchase":         s.handlePurchase,
+		"/api/desktop-shortcut": s.handleDesktopShortcut,
+		"/api/version":          s.handleVersionMeta,
+		"/api/download":         s.handleDownload,
+		"/api/files":            s.handleFiles,
+		"/api/devices":          s.handleDevices,
+		"/api/install":          s.handleInstall,
+		"/api/open-folder":      s.handleOpenFolder,
+		"/api/library-dir":      s.handleLibraryDir,
 		"/api/icons": func(w http.ResponseWriter, r *http.Request) {
 			var ids []string
 			for _, id := range strings.Split(r.URL.Query().Get("ids"), ",") {
