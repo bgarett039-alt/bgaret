@@ -503,6 +503,10 @@ body.wizard #menu,body.wizard #top,body.wizard #dl,body.wizard #dlBtn,body.wizar
   body.tour #wiz{left:max(20px,calc(50% - 330px));width:min(660px,calc(100vw - 40px));bottom:calc(20px + var(--cut,0px));padding:16px 22px 18px}
 }
 body.tour #wizVeil{display:none}
+#splash{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:var(--desk,#141414);color:var(--text,#fff);text-align:center;opacity:0;pointer-events:none;transition:opacity .5s ease}
+body.booting #splash{opacity:1;pointer-events:auto}
+#splash b{display:block;font:800 30px/1.2 Montserrat,system-ui,sans-serif;margin-bottom:12px}
+#splash span{font:500 15px/1.4 Montserrat,system-ui,sans-serif;opacity:.7}
 body.booting #menu,body.booting #top,body.booting #banners,body.booting #menuBtn,body.booting #dlBtn{opacity:0!important;pointer-events:none}
 #introCover{position:fixed;inset:0;z-index:20;background:var(--desk);pointer-events:none;opacity:1;transition:opacity .9s ease}
 body.slow *{transition:none!important}
@@ -583,7 +587,8 @@ body.tourall.flying .tlabel{opacity:0!important;transition:none}
 @media (prefers-reduced-motion:reduce){*{animation-duration:0s!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="booting">
+<div id="splash"><div><b>Дима Крохобор</b><span><i class="spin"></i> Запускаюсь…</span></div></div>
 <div id="desk"><div id="world">
   <svg id="wires"></svg>
 
@@ -956,15 +961,15 @@ function renderMenu() {
 }
 
 /* ================= статус ================= */
-async function loadStatus() {
+async function loadStatus(quick) {
   try {
-    const s = await api('/api/status');
-    S.os = s.os; S.chat = s.chat; S.channel = s.channel || S.channel; S.settings = Object.assign(S.settings, s.settings || {}); S.version = s.version; S.driver = s.driver || 'ok';
+    const s = await api('/api/status' + (quick ? '?quick=1' : ''));
+    S.os = s.os; S.chat = s.chat; S.channel = s.channel || S.channel; S.settings = Object.assign(S.settings, s.settings || {}); S.version = s.version; if (!quick) S.driver = s.driver || 'ok';
     applyTheme();
     $('tgBtn').href = S.channel; $('tgLine').href = S.channel; $('verLbl').textContent = 'версия ' + s.version; $('verTxt').textContent = s.version;
     if (s.toolError) S.toolError = s.toolError;
     S.translocated = !!s.translocated;
-    S.account = s.account || null;
+    if (!quick) S.account = s.account || null;
     const on = !!(S.account && S.account.loggedIn), who = on ? accWho(S.account) : '';
     $('session').classList.toggle('on', on);
     $('accAv').textContent = on ? (who.trim()[0] || '✓').toUpperCase() : '?';
@@ -2455,13 +2460,14 @@ addEventListener('keydown', e => {
   BL.forEach(b => $('b-' + b).classList.add('far'));
   $('world').style.transition = 'none'; $('world').style.opacity = '0';
   cam = camFor('all'); apply();
-  await loadStatus();
+  await loadStatus(true); // быстро: только настройки и система, чтобы окно не висело чёрным
+  loadStatus().then(() => { renderHome(); if (S.wiz && !['INPUT', 'TEXTAREA'].includes((document.activeElement || {}).tagName)) renderWizard(); }); // драйвер и вход Apple ID — потом, в фоне
   if (S.settings.tourSeen) { $('world').style.opacity = ''; $('world').style.transition = ''; }
   if (S.settings.tourSeen && S.settings.wizardDone && (S.settings.wizardVer || 0) >= 2) document.body.classList.remove('booting');
   renderHome();
   // каталог и iPhone могут грузиться долго (медленный интернет, антивирус) — камера не ждёт их дольше 3 секунд
   const rest = Promise.all([loadCatalog(), loadLib(), pollDevices()]);
-  await Promise.race([rest, new Promise(r => setTimeout(r, 3000))]);
+  await Promise.race([rest, new Promise(r => setTimeout(r, 1200))]);
   rest.then(() => renderAll()).catch(() => {});
   loadSavedPurchases();
   setTimeout(autoCheckUpdate, 6000); setInterval(autoCheckUpdate, 2 * 3600e3);

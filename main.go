@@ -243,19 +243,39 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		res["update"] = lastRelease
 	}
 	updMu.Unlock()
-	if runtime.GOOS == "windows" {
-		ctx, cancel := s.ctx(r, 10*time.Second)
-		res["driver"] = s.driverStatus(ctx)
-		cancel()
-	} else {
-		res["driver"] = "ok"
+	// ?quick=1 — только то, что нужно для старта окна; драйвер и вход Apple ID (медленные: запускают утилиты) подгружаются отдельным запросом
+	if r.URL.Query().Get("quick") == "1" {
+		writeJSON(w, res)
+		return
 	}
-	if s.toolErr == "" {
-		s.authMu.RLock()
-		ctx, cancel := s.ctx(r, 20*time.Second)
-		res["account"] = s.tools.AuthInfo(ctx)
-		cancel()
-		s.authMu.RUnlock()
+	var wg sync.WaitGroup
+	var driver string
+	var account interface{}
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		if runtime.GOOS == "windows" {
+			ctx, cancel := s.ctx(r, 10*time.Second)
+			driver = s.driverStatus(ctx)
+			cancel()
+		} else {
+			driver = "ok"
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if s.toolErr == "" {
+			s.authMu.RLock()
+			ctx, cancel := s.ctx(r, 20*time.Second)
+			account = s.tools.AuthInfo(ctx)
+			cancel()
+			s.authMu.RUnlock()
+		}
+	}()
+	wg.Wait()
+	res["driver"] = driver
+	if account != nil {
+		res["account"] = account
 	}
 	writeJSON(w, res)
 }
